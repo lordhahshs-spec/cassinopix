@@ -62,7 +62,7 @@ import { useRouter } from 'vue-router';
 
 const props = defineProps({
   game: {
-    type: OBJECT,
+    type: Object,
     required: true,
   },
 });
