@@ -56,7 +56,7 @@
             <span class="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">POST</span>
           </div>
           <p class="text-[11px] font-mono text-gray-400 truncate">{{ proftGamesBaseUrl }}gold_api/user_balance</p>
-          <p class="text-[10px] text-gray-500">Retorna o saldo real e de bônus do jogador.</p>
+          <p class="text-[10px] text-gray-500">Ou: <span class="text-gray-300">{{ currentOrigin }}/api/gold_api/user_balance</span></p>
         </div>
 
         <div class="bg-[#121317] border border-[#232733] p-3.5 rounded-xl space-y-1">
@@ -65,7 +65,7 @@
             <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded font-mono">POST</span>
           </div>
           <p class="text-[11px] font-mono text-gray-400 truncate">{{ proftGamesBaseUrl }}gold_api/game_callback</p>
-          <p class="text-[10px] text-gray-500">Debita as apostas e credita os ganhos em tempo real.</p>
+          <p class="text-[10px] text-gray-500">Ou: <span class="text-gray-300">{{ currentOrigin }}/api/gold_api/game_callback</span></p>
         </div>
       </div>
     </div>

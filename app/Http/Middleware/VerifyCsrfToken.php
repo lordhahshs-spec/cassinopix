@@ -15,6 +15,7 @@ class VerifyCsrfToken extends Middleware
         'api/*',
         'suitpay/*',
         'webhooks/*',
-        'proftgames/*'
+        'proftgames/*',
+        'gold_api/*'
     ];
 }

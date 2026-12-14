@@ -37,10 +37,25 @@ trait ProftGamesTrait
         $k = GamesKey::first();
         $a = $k ? $k->getAttributes() : [];
 
+        $code = trim((string)($a['proftgames_code'] ?? ''));
+        $token = trim((string)($a['proftgames_token'] ?? ''));
+        $secret = trim((string)($a['proftgames_secret'] ?? ''));
+
+        // Fallback para credenciais configuradas caso o banco ainda não as tenha gravado
+        if (empty($code)) {
+            $code = env('PROFTGAMES_CODE', 'PLAYBOT');
+        }
+        if (empty($token)) {
+            $token = env('PROFTGAMES_TOKEN', 'd5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74');
+        }
+        if (empty($secret)) {
+            $secret = env('PROFTGAMES_SECRET', 'e1eb4ce5f135d9499f6228843bb256a74c38dc2520718e0ac4384ecfcca42aee');
+        }
+
         return [
-            'code'   => trim((string)($a['proftgames_code'] ?? '')),
-            'token'  => trim((string)($a['proftgames_token'] ?? '')),
-            'secret' => trim((string)($a['proftgames_secret'] ?? '')),
+            'code'   => $code,
+            'token'  => $token,
+            'secret' => $secret,
         ];
     }
 
@@ -85,7 +100,8 @@ trait ProftGamesTrait
         $payload = [
             'agentToken'   => $keys['token'],
             'secretKey'    => $keys['secret'],
-            'user_code'    => $user->email,
+            'user_code'    => (string)$user->id,
+            'game_type'    => !empty($game->game_type) ? (string)$game->game_type : 'slot',
             'game_code'    => (string)$game->game_code,
             'user_balance' => self::proftWalletTotal(Wallet::where('user_id', $user->id)->first()),
             'lang'         => 'pt',
@@ -133,14 +149,16 @@ trait ProftGamesTrait
         }
         $in   = self::proftInput($request);
         self::proftLog('user_balance', ['user_code' => $in['user_code'] ?? null, 'ip' => $request->ip()]);
-        $user = User::where('email', (string)($in['user_code'] ?? ''))->first();
+        
+        $userCode = (string)($in['user_code'] ?? '');
+        $user = User::where('id', $userCode)->orWhere('email', $userCode)->first();
         if (!$user) {
-            return response()->json(['msg' => 'INVALID_USER', 'balance' => 0], 200);
+            return response()->json(['msg' => 'INVALID_USER', 'balance' => 0, 'user_balance' => 0], 200);
         }
 
         $saldo = self::proftWalletTotal(Wallet::where('user_id', $user->id)->first());
         if ($saldo <= 0) {
-            return response()->json(['msg' => 'INSUFFICIENT_USER_FUNDS', 'balance' => 0], 200);
+            return response()->json(['msg' => 'INSUFFICIENT_USER_FUNDS', 'balance' => 0, 'user_balance' => 0], 200);
         }
 
         return self::proftBalanceJson($saldo);
@@ -161,9 +179,10 @@ trait ProftGamesTrait
             return response()->json(['msg' => 'INVALID_AGENT', 'balance' => 0], 401);
         }
 
-        $user = User::where('email', (string)($in['user_code'] ?? ''))->first();
+        $userCode = (string)($in['user_code'] ?? '');
+        $user = User::where('id', $userCode)->orWhere('email', $userCode)->first();
         if (!$user) {
-            return response()->json(['msg' => 'INVALID_USER', 'balance' => 0], 200);
+            return response()->json(['msg' => 'INVALID_USER', 'balance' => 0, 'user_balance' => 0], 200);
         }
 
         $slot     = is_array($in['slot'] ?? null) ? $in['slot'] : [];
