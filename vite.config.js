@@ -168,12 +168,15 @@ function previewSpaPlugin() {
 
 export default defineConfig({
     publicDir: 'public',
+    build: {
+        outDir: 'dist',
+        emptyOutDir: true,
+        rollupOptions: {
+            input: 'index.html',
+        },
+    },
     plugins: [
         previewSpaPlugin(),
-        laravel({
-            input: ['resources/css/app.css', 'resources/js/app.js'],
-            refresh: true,
-        }),
         vue({
             template: {
                 base: null,
@@ -183,6 +186,8 @@ export default defineConfig({
         i18n(),
     ],
     resolve: {
-        alias: {}
+        alias: {
+            '@': path.resolve(__dirname, 'resources/js'),
+        }
     }
 });
