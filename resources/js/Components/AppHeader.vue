@@ -1,23 +1,13 @@
 <template>
   <header class="sticky top-0 z-40 bg-[#141414] border-b border-[#22242a] px-4 py-3">
     <div class="max-w-7xl mx-auto flex items-center justify-between gap-4">
-      <!-- Left side: Hamburger + Logo -->
+      <!-- Left side: Logo -->
       <div class="flex items-center gap-3">
-        <button
-          @click="$emit('toggle-sidebar')"
-          class="p-2 rounded-lg text-gray-400 hover:text-white hover:bg-[#1f2229] lg:hidden transition"
-          aria-label="Abrir menu"
-        >
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-          </svg>
-        </button>
-
         <router-link to="/" class="flex items-center gap-2">
           <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-[#FF9800] to-[#FFC000] flex items-center justify-center font-black text-black text-xl shadow-lg shadow-yellow-500/20">
             G
           </div>
-          <span class="text-xl font-extrabold tracking-wider text-white hidden sm:inline-block">
+          <span class="text-xl font-extrabold tracking-wider text-white sm:inline-block">
             GAMES<span class="text-[#FFC000]">PIX</span>
           </span>
         </router-link>
