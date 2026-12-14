@@ -105,12 +105,20 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
-import { useRoute } from 'vue-router';
+import { ref, computed, onMounted } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../Stores/auth';
 
 const route = useRoute();
+const router = useRouter();
 const auth = useAuthStore();
+
+onMounted(() => {
+  if (!auth.isAuthenticated) {
+    auth.openAuthModal('register');
+    router.replace('/');
+  }
+});
 
 const gameId = route.params.id;
 const gameSlug = route.params.slug || 'slot-game';

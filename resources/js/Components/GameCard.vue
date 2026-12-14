@@ -59,6 +59,7 @@
 <script setup>
 import { computed } from 'vue';
 import { useRouter } from 'vue-router';
+import { useAuthStore } from '../Stores/auth';
 
 const props = defineProps({
   game: {
@@ -68,6 +69,7 @@ const props = defineProps({
 });
 
 const router = useRouter();
+const auth = useAuthStore();
 
 const providerName = computed(() => {
   if (props.game.provider && props.game.provider.name) {
@@ -89,6 +91,10 @@ function onImgError(e) {
 }
 
 function playGame() {
+  if (!auth.isAuthenticated) {
+    auth.openAuthModal('register');
+    return;
+  }
   router.push(`/games/play/${props.game.id}/${props.game.game_code || 'game'}`);
 }
 </script>
