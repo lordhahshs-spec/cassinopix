@@ -78,26 +78,6 @@
             <span class="text-lg">🤝</span>
             <span>Indique e Ganhe</span>
           </router-link>
-
-          <router-link
-            to="/dash"
-            @click="$emit('close')"
-            class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-sm transition"
-            :class="$route.path === '/dash' ? 'bg-[#FFC000] text-black font-bold' : 'text-gray-300 hover:text-white hover:bg-[#1a1c22]'"
-          >
-            <span class="text-lg">⚙️</span>
-            <span>Painel Admin (/dash)</span>
-          </router-link>
-
-          <router-link
-            to="/callbacks"
-            @click="$emit('close')"
-            class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-sm transition"
-            :class="$route.path === '/callbacks' ? 'bg-[#FFC000] text-black font-bold' : 'text-gray-300 hover:text-white hover:bg-[#1a1c22]'"
-          >
-            <span class="text-lg">🔗</span>
-            <span>Callbacks & Webhooks</span>
-          </router-link>
         </div>
 
         <!-- Providers List -->

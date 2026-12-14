@@ -53,22 +53,6 @@
         >
           <span>👑</span> VIP
         </router-link>
-        <router-link
-          to="/dash"
-          class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5"
-          :class="$route.path === '/dash' ? 'bg-[#FFC000] text-black shadow' : 'text-gray-300 hover:text-white'"
-          title="Painel Administrativo"
-        >
-          <span>⚙️</span> Admin
-        </router-link>
-        <router-link
-          to="/callbacks"
-          class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5"
-          :class="$route.path === '/callbacks' ? 'bg-[#FFC000] text-black shadow' : 'text-gray-300 hover:text-white'"
-          title="Central de Callbacks & Webhooks"
-        >
-          <span>🔗</span> Callbacks
-        </router-link>
       </nav>
 
       <!-- Right side: Auth / Balance Actions -->
