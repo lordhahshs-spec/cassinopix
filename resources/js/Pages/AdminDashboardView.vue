@@ -19,37 +19,37 @@
       </div>
     </div>
 
-    <!-- Quick Stats Cards -->
+    <!-- Quick Stats Cards (Supabase Real-Time Data) -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5 space-y-2">
         <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Total de Jogadores</span>
         <div class="flex items-center justify-between">
-          <span class="text-2xl font-black text-white">1.428</span>
-          <span class="text-xs text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded">+12 hoje</span>
+          <span class="text-2xl font-black text-white">{{ stats.totalUsers }}</span>
+          <span class="text-xs text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded">Banco Supabase</span>
         </div>
       </div>
 
       <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5 space-y-2">
         <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Depósitos via PIX</span>
         <div class="flex items-center justify-between">
-          <span class="text-2xl font-black text-emerald-400">R$ 48.920</span>
-          <span class="text-xs text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded">SuitPay</span>
+          <span class="text-2xl font-black text-emerald-400">R$ {{ stats.totalDeposits.toFixed(2) }}</span>
+          <span class="text-xs text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded">Transações Reais</span>
         </div>
       </div>
 
       <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5 space-y-2">
-        <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Saques Aprovados</span>
+        <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Saques Solicitados</span>
         <div class="flex items-center justify-between">
-          <span class="text-2xl font-black text-yellow-400">R$ 14.300</span>
-          <span class="text-xs text-yellow-400 font-bold bg-yellow-500/10 px-2 py-0.5 rounded">98% autom.</span>
+          <span class="text-2xl font-black text-yellow-400">R$ {{ stats.totalWithdrawals.toFixed(2) }}</span>
+          <span class="text-xs text-yellow-400 font-bold bg-yellow-500/10 px-2 py-0.5 rounded">PIX</span>
         </div>
       </div>
 
       <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5 space-y-2">
-        <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">GGR da Plataforma</span>
+        <span class="text-xs font-bold text-gray-400 uppercase tracking-wider">Catálogo de Jogos</span>
         <div class="flex items-center justify-between">
-          <span class="text-2xl font-black text-indigo-400">R$ 34.620</span>
-          <span class="text-xs text-indigo-400 font-bold bg-indigo-500/10 px-2 py-0.5 rounded">Margem 70%</span>
+          <span class="text-2xl font-black text-indigo-400">{{ stats.totalGames }} Jogos</span>
+          <span class="text-xs text-indigo-400 font-bold bg-indigo-500/10 px-2 py-0.5 rounded">3 Provedores</span>
         </div>
       </div>
     </div>
@@ -149,4 +149,49 @@
 </template>
 
 <script setup>
+import { ref, onMounted } from 'vue';
+import { supabase } from '../supabaseClient';
+
+const stats = ref({
+  totalUsers: 0,
+  totalDeposits: 0,
+  totalWithdrawals: 0,
+  totalGames: 22,
+});
+
+async function loadStats() {
+  try {
+    // 1. Contar usuários no Supabase
+    const { count: userCount } = await supabase
+      .from('profiles')
+      .select('*', { count: 'exact', head: true });
+    if (userCount !== null) stats.value.totalUsers = userCount;
+
+    // 2. Somar depósitos aprovados
+    const { data: depositsData } = await supabase
+      .from('deposits')
+      .select('amount');
+    if (depositsData) {
+      stats.value.totalDeposits = depositsData.reduce((acc, d) => acc + (Number(d.amount) || 0), 0);
+    }
+
+    // 3. Somar saques
+    const { data: withdrawalsData } = await supabase
+      .from('withdrawals')
+      .select('amount');
+    if (withdrawalsData) {
+      stats.value.totalWithdrawals = withdrawalsData.reduce((acc, w) => acc + (Number(w.amount) || 0), 0);
+    }
+
+    // 4. Contar jogos cadastrados
+    const { count: gamesCount } = await supabase
+      .from('games')
+      .select('*', { count: 'exact', head: true });
+    if (gamesCount !== null) stats.value.totalGames = gamesCount;
+  } catch (err) {
+    console.error('Erro ao buscar estatísticas do Supabase:', err);
+  }
+}
+
+onMounted(loadStats);
 </script>

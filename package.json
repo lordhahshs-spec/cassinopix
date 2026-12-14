@@ -15,6 +15,7 @@
         "vite": "^4.5.2"
     },
     "dependencies": {
+        "@supabase/supabase-js": "^2.120.0",
         "@vitejs/plugin-vue": "^4.4.0",
         "@vue-stripe/vue-stripe": "^4.5.0",
         "@vueuse/core": "^10.1.0",

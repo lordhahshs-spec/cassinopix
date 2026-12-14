@@ -77,47 +77,39 @@
 import { ref, computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import GameCard from '../Components/GameCard.vue';
+import { supabase } from '../supabaseClient';
 
 const route = useRoute();
 const search = ref('');
 const selectedProvider = ref('ALL');
+const games = ref([]);
+const loading = ref(true);
 
-const pgSoftProvider = { id: 1, name: 'PG Soft', code: 'PGSOFT' };
-const pragmaticProvider = { id: 2, name: 'Pragmatic Play', code: 'PRAGMATICGS' };
-const originaisProvider = { id: 3, name: 'Originais GamesPix', code: 'ORIGINAIS' };
+async function loadGamesFromSupabase() {
+  loading.value = true;
+  try {
+    const { data, error } = await supabase
+      .from('games')
+      .select('*, provider:providers(*)')
+      .order('views', { ascending: false });
 
-const games = [
-  { id: 1, provider_id: 1, game_name: 'Fortune Tiger', game_code: 'fortune-tiger', cover: '/storage/ProftGames/PGSOFT_fortune-tiger.avif', is_featured: 1, provider: pgSoftProvider },
-  { id: 2, provider_id: 1, game_name: 'Fortune Ox', game_code: 'fortune-ox', cover: '/storage/ProftGames/PGSOFT_fortune-ox.avif', is_featured: 1, provider: pgSoftProvider },
-  { id: 3, provider_id: 1, game_name: 'Fortune Rabbit', game_code: 'fortune-rabbit', cover: '/storage/ProftGames/PGSOFT_fortune-rabbit.avif', is_featured: 1, provider: pgSoftProvider },
-  { id: 4, provider_id: 1, game_name: 'Fortune Dragon', game_code: 'fortune-dragon', cover: '/storage/ProftGames/PGSOFT_fortune-dragon.avif', is_featured: 1, provider: pgSoftProvider },
-  { id: 5, provider_id: 1, game_name: 'Fortune Mouse', game_code: 'fortune-mouse', cover: '/storage/ProftGames/PGSOFT_fortune-mouse.avif', is_featured: 1, provider: pgSoftProvider },
-  { id: 6, provider_id: 1, game_name: 'Ganesha Gold', game_code: 'ganesha-gold', cover: '/storage/ProftGames/PGSOFT_ganesha-gold.avif', is_featured: 1, provider: pgSoftProvider },
-  { id: 7, provider_id: 1, game_name: 'Double Fortune', game_code: 'double-fortune', cover: '/storage/ProftGames/PGSOFT_double-fortune.avif', is_featured: 0, provider: pgSoftProvider },
-  { id: 8, provider_id: 1, game_name: 'Bikini Paradise', game_code: 'bikini-paradise', cover: '/storage/ProftGames/PGSOFT_bikini-paradise.avif', is_featured: 0, provider: pgSoftProvider },
-  { id: 9, provider_id: 1, game_name: 'Jungle Delight', game_code: 'jungle-delight', cover: '/storage/ProftGames/PGSOFT_jungle-delight.avif', is_featured: 0, provider: pgSoftProvider },
-  { id: 10, provider_id: 1, game_name: 'Dragon Tiger Luck', game_code: 'dragon-tiger-luck', cover: '/storage/ProftGames/PGSOFT_dragon-tiger-luck.avif', is_featured: 0, provider: pgSoftProvider },
-
-  { id: 11, provider_id: 2, game_name: 'Gates of Olympus', game_code: 'vs20olympgate', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs20olympgate.png', is_featured: 1, provider: pragmaticProvider },
-  { id: 12, provider_id: 2, game_name: 'Sweet Bonanza', game_code: 'vs20fruitsw', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs20fruitsw.png', is_featured: 1, provider: pragmaticProvider },
-  { id: 13, provider_id: 2, game_name: 'Sugar Rush', game_code: 'vs20sugarrush', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs20sugarrush.png', is_featured: 0, provider: pragmaticProvider },
-  { id: 14, provider_id: 2, game_name: 'Big Bass Bonanza', game_code: 'vs10bbbonanza', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs10bbbonanza.png', is_featured: 0, provider: pragmaticProvider },
-  { id: 15, provider_id: 2, game_name: 'The Dog House', game_code: 'vs20doghouse', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs20doghouse.png', is_featured: 0, provider: pragmaticProvider },
-  { id: 16, provider_id: 2, game_name: 'Starlight Princess', game_code: 'vs20starlight', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs20starlight.png', is_featured: 0, provider: pragmaticProvider },
-
-  { id: 17, provider_id: 3, game_name: 'Mines', game_code: 'mg-mines', cover: '/storage/ProftGames/ORIGINAIS_mg-mines.png', is_featured: 1, provider: originaisProvider },
-  { id: 18, provider_id: 3, game_name: 'Crash', game_code: 'mg-crash', cover: '/storage/ProftGames/ORIGINAIS_mg-crash.png', is_featured: 1, provider: originaisProvider },
-  { id: 19, provider_id: 3, game_name: 'Double', game_code: 'mg-double', cover: '/storage/ProftGames/ORIGINAIS_mg-double.png', is_featured: 0, provider: originaisProvider },
-  { id: 20, provider_id: 3, game_name: 'Plinko', game_code: 'mg-plinko', cover: '/storage/ProftGames/ORIGINAIS_mg-plinko.png', is_featured: 0, provider: originaisProvider },
-  { id: 21, provider_id: 3, game_name: 'Dice', game_code: 'mg-dice', cover: '/storage/ProftGames/ORIGINAIS_mg-dice.png', is_featured: 0, provider: originaisProvider },
-  { id: 22, provider_id: 3, game_name: 'Roulette', game_code: 'mg-roulette', cover: '/storage/ProftGames/ORIGINAIS_mg-roulette.png', is_featured: 0, provider: originaisProvider },
-];
+    if (error) throw error;
+    if (data && data.length > 0) {
+      games.value = data;
+    }
+  } catch (err) {
+    console.error('Erro ao carregar jogos do Supabase:', err);
+  } finally {
+    loading.value = false;
+  }
+}
 
 const filteredGames = computed(() => {
-  return games.filter((g) => {
+  return games.value.filter((g) => {
+    const providerCode = g.provider?.code || g.provider_code;
     const matchProvider =
       selectedProvider.value === 'ALL' ||
-      (g.provider && g.provider.code === selectedProvider.value);
+      providerCode === selectedProvider.value;
 
     const matchSearch =
       !search.value.trim() ||
@@ -133,6 +125,9 @@ function syncProviderFromRoute() {
   }
 }
 
-onMounted(syncProviderFromRoute);
+onMounted(async () => {
+  syncProviderFromRoute();
+  await loadGamesFromSupabase();
+});
 watch(() => route.query.provider, syncProviderFromRoute);
 </script>
