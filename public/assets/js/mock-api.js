@@ -179,6 +179,12 @@
   function shouldMock(rawUrl) {
     if (!rawUrl) return false;
     const url = String(rawUrl).toLowerCase();
+
+    // Liberar chamadas para /games/launch para que a API da ProftGames seja executada
+    if (url.includes('/games/launch')) {
+      return false;
+    }
+
     return url.includes('/api/') || url.includes('/suitpay/') || url.includes('categories') || url.includes('banners') || url.includes('settings');
   }
 
@@ -290,6 +296,17 @@
 
     return new Proxy(mockXhr, {
       get(target, prop) {
+        if (prop === 'open') {
+          return function (method, url, ...args) {
+            if (!shouldMock(url)) {
+              isMock = false;
+              realXhr = new RealXMLHttpRequest();
+              return realXhr.open(method, url, ...args);
+            }
+            return mockXhr.open(method, url, ...args);
+          };
+        }
+
         if (!isMock && realXhr) {
           const val = realXhr[prop];
           return typeof val === 'function' ? val.bind(realXhr) : val;
