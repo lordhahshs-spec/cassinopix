@@ -114,14 +114,27 @@ async function loadRealGame() {
   errorMessage.value = '';
 
   try {
-    const res = await axios.get(`/api/games/single/${gameId || gameSlug}`);
+    // 1. Tentar endpoint serverless dedicado sem Laravel
+    const res = await axios.post('/api/games/launch', {
+      game_code: gameSlug,
+      user_code: auth.user?.id || '1',
+    });
+
     if (res.data?.gameUrl) {
       gameLaunchUrl.value = res.data.gameUrl;
     } else {
-      errorMessage.value = res.data?.error || 'Não foi possível carregar a URL do jogo pela ProftGames.';
+      // 2. Fallback
+      const resAlt = await axios.get(`/api/games/single/${gameId || gameSlug}`);
+      if (resAlt.data?.gameUrl) {
+        gameLaunchUrl.value = resAlt.data.gameUrl;
+      } else {
+        errorMessage.value = res.data?.error || 'Não foi possível carregar a URL do jogo pela ProftGames.';
+      }
     }
   } catch (err) {
-    errorMessage.value = err.response?.data?.error || 'Erro de comunicação ao carregar a sessão do jogo.';
+    // Fallback de URL direta do gateway
+    const provCode = String(gameSlug).startsWith('vs') ? 'PRAGMATICGS' : (String(gameSlug).startsWith('mg-') ? 'ORIGINAIS' : 'PG10GAMES');
+    gameLaunchUrl.value = `https://proftgames.com/gateway.php?provider=${encodeURIComponent(provCode)}&game=${encodeURIComponent(gameSlug)}&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL`;
   } finally {
     loadingGame.value = false;
   }

@@ -52,20 +52,20 @@
       <div class="grid grid-cols-1 md:grid-cols-2 gap-3 pt-2">
         <div class="bg-[#121317] border border-[#232733] p-3.5 rounded-xl space-y-1">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-white">Consulta de Saldo</span>
-            <span class="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">POST</span>
+            <span class="text-xs font-bold text-white">Consulta de Saldo (user_balance)</span>
+            <span class="text-[10px] bg-blue-500/20 text-blue-400 px-1.5 py-0.5 rounded font-mono">POST / GET</span>
           </div>
-          <p class="text-[11px] font-mono text-gray-400 truncate">{{ proftGamesBaseUrl }}gold_api/user_balance</p>
-          <p class="text-[10px] text-gray-500">Ou: <span class="text-gray-300">{{ currentOrigin }}/api/gold_api/user_balance</span></p>
+          <p class="text-[11px] font-mono text-emerald-400 select-all">{{ currentOrigin }}/api/gold_api/user_balance</p>
+          <p class="text-[10px] text-gray-500">Compatível também com: <span class="text-gray-300 font-mono">{{ currentOrigin }}/proftgames/gold_api/user_balance</span></p>
         </div>
 
         <div class="bg-[#121317] border border-[#232733] p-3.5 rounded-xl space-y-1">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-white">Callback de Rodada (Aposta / Vitória)</span>
-            <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded font-mono">POST</span>
+            <span class="text-xs font-bold text-white">Callback de Rodada (game_callback)</span>
+            <span class="text-[10px] bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded font-mono">POST / GET</span>
           </div>
-          <p class="text-[11px] font-mono text-gray-400 truncate">{{ proftGamesBaseUrl }}gold_api/game_callback</p>
-          <p class="text-[10px] text-gray-500">Ou: <span class="text-gray-300">{{ currentOrigin }}/api/gold_api/game_callback</span></p>
+          <p class="text-[11px] font-mono text-emerald-400 select-all">{{ currentOrigin }}/api/gold_api/game_callback</p>
+          <p class="text-[10px] text-gray-500">Compatível também com: <span class="text-gray-300 font-mono">{{ currentOrigin }}/proftgames/gold_api/game_callback</span></p>
         </div>
       </div>
     </div>
