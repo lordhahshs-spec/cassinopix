@@ -106,6 +106,18 @@ function previewSpaPlugin() {
                         }));
                     }
 
+                    if (url.includes('/games/single/')) {
+                        const parts = url.split('/');
+                        const slugOrId = parts[parts.length - 1];
+                        const targetGame = allGamesList.find(g => String(g.id) === String(slugOrId) || String(g.game_code) === String(slugOrId)) || allGamesList[0];
+                        const provCode = targetGame.provider_id === 2 ? 'PRAGMATICGS' : (targetGame.provider_id === 3 ? 'ORIGINAIS' : 'PG10GAMES');
+                        const realLaunchUrl = 'https://proftgames.com/gateway.php?provider=' + encodeURIComponent(provCode) + '&game=' + encodeURIComponent(targetGame.game_code) + '&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL';
+                        return res.end(JSON.stringify({
+                            game: targetGame,
+                            gameUrl: realLaunchUrl,
+                            status: true
+                        }));
+                    }
                     if (url.includes('/games/all')) {
                         return res.end(JSON.stringify({
                             providers: [
