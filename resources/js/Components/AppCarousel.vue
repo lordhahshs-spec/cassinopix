@@ -8,12 +8,12 @@
       <div
         v-for="(banner, idx) in banners"
         :key="banner.id || idx"
-        class="min-w-full relative h-48 sm:h-64 md:h-72 lg:h-80 flex items-center justify-between p-6 sm:p-10 overflow-hidden"
+        class="min-w-full relative h-44 xs:h-52 sm:h-64 md:h-72 lg:h-80 flex items-center justify-between p-4 xs:p-6 sm:p-10 overflow-hidden"
         :class="banner.bgClass"
       >
         <!-- Overlay decorative elements -->
-        <div class="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent z-10"></div>
-        <div class="absolute right-0 top-0 bottom-0 w-2/3 opacity-40 sm:opacity-75 z-0 pointer-events-none flex items-center justify-end">
+        <div class="absolute inset-0 bg-gradient-to-r from-black/90 via-black/50 to-transparent z-10"></div>
+        <div class="absolute right-0 top-0 bottom-0 w-2/3 opacity-30 sm:opacity-75 z-0 pointer-events-none flex items-center justify-end">
           <img
             v-if="banner.image"
             :src="banner.image"
@@ -24,26 +24,26 @@
         </div>
 
         <!-- Banner Content -->
-        <div class="relative z-20 max-w-lg space-y-3">
-          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-black bg-[#FFC000] text-black uppercase tracking-wider">
+        <div class="relative z-20 max-w-lg space-y-2 sm:space-y-3">
+          <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-xs font-black bg-[#FFC000] text-black uppercase tracking-wider">
             {{ banner.badge }}
           </span>
-          <h2 class="text-2xl sm:text-3xl md:text-4xl font-extrabold text-white leading-tight">
+          <h2 class="text-xl xs:text-2xl sm:text-3xl md:text-4xl font-extrabold text-white leading-tight">
             {{ banner.title }}
           </h2>
-          <p class="text-xs sm:text-sm text-gray-300 font-medium line-clamp-2">
+          <p class="text-xs sm:text-sm text-gray-300 font-medium line-clamp-2 max-w-md">
             {{ banner.subtitle }}
           </p>
-          <div class="pt-2 flex items-center gap-3">
+          <div class="pt-1.5 sm:pt-2 flex items-center gap-2 sm:gap-3">
             <button
               @click="handleBannerAction(banner)"
-              class="px-5 py-2.5 rounded-xl font-extrabold text-sm bg-gradient-to-r from-[#FFC000] to-[#FFA000] text-black shadow-lg shadow-yellow-500/20 hover:brightness-110 transition transform active:scale-95"
+              class="px-4 sm:px-5 py-2 sm:py-2.5 rounded-xl font-extrabold text-xs sm:text-sm bg-gradient-to-r from-[#FFC000] to-[#FFA000] text-black shadow-lg shadow-yellow-500/20 hover:brightness-110 transition transform active:scale-95"
             >
               {{ banner.buttonText }}
             </button>
             <router-link
               to="/promotions"
-              class="px-4 py-2.5 rounded-xl font-bold text-sm text-gray-300 hover:text-white bg-white/10 hover:bg-white/15 transition backdrop-blur-sm"
+              class="px-3.5 sm:px-4 py-2 sm:py-2.5 rounded-xl font-bold text-xs sm:text-sm text-gray-300 hover:text-white bg-white/10 hover:bg-white/15 transition backdrop-blur-sm"
             >
               Ver Detalhes
             </router-link>

@@ -37,18 +37,18 @@
     </div>
 
     <!-- Details -->
-    <div class="p-3 flex items-center justify-between gap-2">
+    <div class="p-2 sm:p-3 flex items-center justify-between gap-1 sm:gap-2">
       <div class="truncate">
-        <h4 class="text-sm font-bold text-white group-hover:text-[#FFC000] truncate transition">
+        <h4 class="text-xs sm:text-sm font-bold text-white group-hover:text-[#FFC000] truncate transition">
           {{ game.game_name }}
         </h4>
-        <p class="text-[11px] text-gray-400 truncate">
+        <p class="text-[10px] sm:text-[11px] text-gray-400 truncate">
           {{ providerName }}
         </p>
       </div>
 
       <div class="text-right flex-shrink-0">
-        <span class="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded">
+        <span class="text-[9px] sm:text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-1.5 sm:px-2 py-0.5 rounded">
           97.8% RTP
         </span>
       </div>

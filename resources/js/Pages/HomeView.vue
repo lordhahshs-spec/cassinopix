@@ -1,78 +1,78 @@
 <template>
-  <div class="space-y-10">
+  <div class="space-y-6 sm:space-y-8 lg:space-y-10">
     <!-- Hero Carrossel -->
     <AppCarousel />
 
     <!-- Category Pills / Filter -->
-    <div class="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
+    <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-2 scrollbar-none -mx-1 px-1">
       <button
         @click="selectedCategory = 'all'"
-        class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition"
-        :class="selectedCategory === 'all' ? 'bg-[#FFC000] text-black shadow' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
+        class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
+        :class="selectedCategory === 'all' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
       >
-        🔥 Todos os Jogos
+        <span>🔥</span> <span>Todos os Jogos</span>
       </button>
       <button
         @click="selectedCategory = 'featured'"
-        class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition"
-        :class="selectedCategory === 'featured' ? 'bg-[#FFC000] text-black shadow' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
+        class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
+        :class="selectedCategory === 'featured' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
       >
-        ⭐ Destaques
+        <span>⭐</span> <span>Destaques</span>
       </button>
       <button
         @click="selectedCategory = 'pgsoft'"
-        class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition"
-        :class="selectedCategory === 'pgsoft' ? 'bg-[#FFC000] text-black shadow' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
+        class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
+        :class="selectedCategory === 'pgsoft' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
       >
-        🐯 PG Soft Slots
+        <span>🐯</span> <span>PG Soft Slots</span>
       </button>
       <button
         @click="selectedCategory = 'pragmatic'"
-        class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition"
-        :class="selectedCategory === 'pragmatic' ? 'bg-[#FFC000] text-black shadow' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
+        class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
+        :class="selectedCategory === 'pragmatic' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
       >
-        ⚡ Pragmatic Play
+        <span>⚡</span> <span>Pragmatic Play</span>
       </button>
       <button
         @click="selectedCategory = 'originais'"
-        class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition"
-        :class="selectedCategory === 'originais' ? 'bg-[#FFC000] text-black shadow' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
+        class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
+        :class="selectedCategory === 'originais' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
       >
-        💣 Originais GamesPix
+        <span>💣</span> <span>Originais GamesPix</span>
       </button>
     </div>
 
     <!-- Search and Provider Filter Row -->
-    <div class="flex flex-col sm:flex-row items-center justify-between gap-4 bg-[#181a20] p-3 rounded-2xl border border-[#262832]">
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#181a20] p-2.5 sm:p-3 rounded-2xl border border-[#262832]">
       <!-- Search Input -->
-      <div class="relative w-full sm:w-72">
-        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+      <div class="relative w-full sm:w-80">
+        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">🔍</span>
         <input
           v-model="searchQuery"
           type="text"
           placeholder="Buscar jogo (ex: Tiger, Mines)..."
-          class="w-full bg-[#121317] border border-[#2b2f3a] rounded-xl pl-9 pr-4 py-2 text-xs text-white focus:outline-none focus:border-[#FFC000]"
+          class="w-full bg-[#121317] border border-[#2b2f3a] rounded-xl pl-9 pr-4 py-2 text-xs text-white focus:outline-none focus:border-[#FFC000] transition"
         />
       </div>
 
-      <div class="flex items-center gap-2 text-xs text-gray-400">
+      <div class="flex items-center justify-between w-full sm:w-auto gap-2 text-xs text-gray-400 px-1">
         <span>Mostrando <strong class="text-white">{{ filteredGames.length }}</strong> jogos</span>
       </div>
     </div>
 
     <!-- Featured Section: Fortune & Populares -->
     <section v-if="selectedCategory === 'all' || selectedCategory === 'featured'">
-      <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center justify-between mb-3 sm:mb-4">
         <div class="flex items-center gap-2">
-          <span class="text-xl">⭐</span>
-          <h3 class="text-lg font-extrabold text-white">Jogos em Alta & Mais Jogados</h3>
+          <span class="text-lg sm:text-xl">⭐</span>
+          <h3 class="text-base sm:text-lg font-extrabold text-white">Jogos em Alta & Mais Jogados</h3>
         </div>
-        <router-link to="/casino" class="text-xs font-bold text-[#FFC000] hover:underline">
-          Ver Todos →
+        <router-link to="/casino" class="text-xs font-bold text-[#FFC000] hover:underline flex items-center gap-1">
+          <span>Ver Todos</span> <span>→</span>
         </router-link>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+      <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3.5 md:gap-4">
         <GameCard
           v-for="game in featuredGames"
           :key="game.id"
@@ -83,17 +83,17 @@
 
     <!-- PG Soft Slots -->
     <section v-if="selectedCategory === 'all' || selectedCategory === 'pgsoft'">
-      <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center justify-between mb-3 sm:mb-4">
         <div class="flex items-center gap-2">
-          <span class="text-xl">🐯</span>
-          <h3 class="text-lg font-extrabold text-white">Slots PG Soft (Série Fortune)</h3>
+          <span class="text-lg sm:text-xl">🐯</span>
+          <h3 class="text-base sm:text-lg font-extrabold text-white">Slots PG Soft (Série Fortune)</h3>
         </div>
-        <router-link to="/casino?provider=PGSOFT" class="text-xs font-bold text-[#FFC000] hover:underline">
-          Ver Provedor →
+        <router-link to="/casino?provider=PGSOFT" class="text-xs font-bold text-[#FFC000] hover:underline flex items-center gap-1">
+          <span>Ver Provedor</span> <span>→</span>
         </router-link>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+      <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3.5 md:gap-4">
         <GameCard
           v-for="game in pgGames"
           :key="game.id"
@@ -104,17 +104,17 @@
 
     <!-- Pragmatic Play -->
     <section v-if="selectedCategory === 'all' || selectedCategory === 'pragmatic'">
-      <div class="flex items-center justify-between mb-4">
+      <div class="flex items-center justify-between mb-3 sm:mb-4">
         <div class="flex items-center gap-2">
-          <span class="text-xl">⚡</span>
-          <h3 class="text-lg font-extrabold text-white">Pragmatic Play</h3>
+          <span class="text-lg sm:text-xl">⚡</span>
+          <h3 class="text-base sm:text-lg font-extrabold text-white">Pragmatic Play</h3>
         </div>
-        <router-link to="/casino?provider=PRAGMATICGS" class="text-xs font-bold text-[#FFC000] hover:underline">
-          Ver Provedor →
+        <router-link to="/casino?provider=PRAGMATICGS" class="text-xs font-bold text-[#FFC000] hover:underline flex items-center gap-1">
+          <span>Ver Provedor</span> <span>→</span>
         </router-link>
       </div>
 
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
+      <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3.5 md:gap-4">
         <GameCard
           v-for="game in pragmaticGames"
           :key="game.id"
