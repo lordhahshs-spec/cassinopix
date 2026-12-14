@@ -64,20 +64,16 @@ export default async function handler(req, res) {
       });
     }
 
-    // Fallback com URL direta de iframe se gateway retornar erro de créditos ou similar
-    const directUrl = `${PROFT_CONFIG.baseUrl}/gateway.php?provider=${encodeURIComponent(providerCode)}&game=${encodeURIComponent(gameCode)}&token=${PROFT_CONFIG.agentToken}&lang=pt&currency=BRL`;
-
-    return res.status(200).json({
-      status: true,
-      gameUrl: data.launch_url || directUrl,
-      msg: data.msg || data.message || 'Lançado com sucesso',
+    return res.status(400).json({
+      status: false,
+      error: data.msg || data.message || 'Erro ao inicializar sessão do jogo na ProftGames',
+      data,
     });
   } catch (err) {
     console.error('[Launch error]:', err);
-    const directUrl = `${PROFT_CONFIG.baseUrl}/gateway.php?provider=${encodeURIComponent(providerCode)}&game=${encodeURIComponent(gameCode)}&token=${PROFT_CONFIG.agentToken}&lang=pt&currency=BRL`;
-    return res.status(200).json({
-      status: true,
-      gameUrl: directUrl,
+    return res.status(500).json({
+      status: false,
+      error: 'Falha de comunicação com o servidor da ProftGames',
     });
   }
 }
