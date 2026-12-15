@@ -22,16 +22,23 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const queryParams = req.query || {};
-    const userCode = String(body.user_code || queryParams.user_code || body.user_id || queryParams.user_id || '');
+    const userCode = String(body.user_code || queryParams.user_code || body.user_id || queryParams.user_id || '').trim();
+
+    if (!userCode) {
+      return res.status(200).json({
+        status: 0,
+        msg: 'INVALID_USER',
+        balance: 0.00,
+        user_balance: 0.00,
+        currency: 'BRL',
+      });
+    }
 
     // Busca perfil do usuário no Supabase para retornar o saldo exato e dinâmico atual
     let profile = null;
 
     if (userCode) {
-      if (userCode === 'supreme-owner-leonardo-gomes' || userCode === 'lordhahshs@gmail.com') {
-        const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('email', 'lordhahshs@gmail.com').maybeSingle();
-        profile = data;
-      } else if (userCode.includes('@')) {
+      if (userCode.includes('@')) {
         const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('email', userCode).maybeSingle();
         profile = data;
       } else {
@@ -41,12 +48,13 @@ export default async function handler(req, res) {
     }
 
     if (!profile) {
-      const { data: supreme } = await supabaseAdmin
-        .from('profiles')
-        .select('id, balance, email')
-        .eq('email', 'lordhahshs@gmail.com')
-        .maybeSingle();
-      profile = supreme;
+      return res.status(200).json({
+        status: 0,
+        msg: 'INVALID_USER',
+        balance: 0.00,
+        user_balance: 0.00,
+        currency: 'BRL',
+      });
     }
 
     let saldo = profile?.balance !== undefined && profile?.balance !== null
@@ -57,6 +65,16 @@ export default async function handler(req, res) {
 
     console.log(`[PROFT USER_BALANCE] user_code=${userCode} id=${profile?.id} email=${profile?.email} balance=${saldoFormatado}`);
 
+    if (saldoFormatado <= 0) {
+      return res.status(200).json({
+        status: 0,
+        msg: 'INSUFFICIENT_USER_FUNDS',
+        balance: 0.00,
+        user_balance: 0.00,
+        currency: 'BRL',
+      });
+    }
+
     return res.status(200).json({
       status: 1,
       msg: 'SUCCESS',
@@ -66,9 +84,9 @@ export default async function handler(req, res) {
     });
   } catch (err) {
     console.error('[ProftGames user_balance error]:', err);
-    return res.status(200).json({
-      status: 1,
-      msg: 'SUCCESS',
+    return res.status(500).json({
+      status: 0,
+      msg: 'SERVER_ERROR',
       balance: 0.00,
       user_balance: 0.00,
       currency: 'BRL',

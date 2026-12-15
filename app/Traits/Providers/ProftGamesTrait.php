@@ -159,11 +159,7 @@ trait ProftGamesTrait
         $userCode = (string)($in['user_code'] ?? '');
         $user = User::where('id', $userCode)->orWhere('email', $userCode)->first();
         if (!$user) {
-            // Se o usuário não existir no banco local do Laravel, busca e sincroniza com o usuário principal (dono / supremo)
-            $user = User::where('email', 'lordhahshs@gmail.com')->first();
-            if (!$user) {
-                $user = User::first();
-            }
+            return response()->json(['status' => 0, 'msg' => 'INVALID_USER', 'balance' => 0, 'user_balance' => 0, 'currency' => 'BRL'], 200);
         }
 
         $wallet = $user ? Wallet::where('user_id', $user->id)->first() : null;
@@ -190,17 +186,7 @@ trait ProftGamesTrait
         $userCode = (string)($in['user_code'] ?? '');
         $user = User::where('id', $userCode)->orWhere('email', $userCode)->first();
         if (!$user) {
-            $user = User::where('email', 'lordhahshs@gmail.com')->first();
-            if (!$user) {
-                $user = User::first();
-            }
-        }
-
-        if (!$user) {
-            $slot = is_array($in['slot'] ?? null) ? $in['slot'] : [];
-            $bet = round(max(0, (float)($slot['bet'] ?? 0)), 2);
-            $win = round(max(0, (float)($slot['win'] ?? 0)), 2);
-            return response()->json(['status' => 1, 'msg' => 'SUCCESS', 'balance' => 0, 'user_balance' => 0, 'currency' => 'BRL'], 200);
+            return response()->json(['status' => 0, 'msg' => 'INVALID_USER', 'balance' => 0, 'user_balance' => 0, 'currency' => 'BRL'], 200);
         }
 
         $slot     = is_array($in['slot'] ?? null) ? $in['slot'] : [];

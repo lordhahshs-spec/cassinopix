@@ -23,15 +23,15 @@ export default async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const queryParams = req.query || {};
 
-    // 1. Validação de Segurança do Agente ProftGames (agent_secret ou token)
-    const agentSecretReceived = String(body.agent_secret || queryParams.agent_secret || body.secretKey || queryParams.secretKey || '');
-    if (PROFT_CONFIG.secretKey && agentSecretReceived && agentSecretReceived !== PROFT_CONFIG.secretKey) {
-      console.warn('[PROFT CALLBACK RECUSADO: AGENT SECRET INVALIDO]');
-      return res.status(401).json({ msg: 'INVALID_AGENT', balance: 0 });
+    // 1. Validação Obrigatória de Segurança do Agente ProftGames (agent_secret obrigatório)
+    const agentSecretReceived = String(body.agent_secret || queryParams.agent_secret || body.secretKey || queryParams.secretKey || '').trim();
+    if (!agentSecretReceived || (PROFT_CONFIG.secretKey && agentSecretReceived !== PROFT_CONFIG.secretKey)) {
+      console.warn('[PROFT CALLBACK RECUSADO: AGENT SECRET AUSENTE OU INVALIDO]');
+      return res.status(401).json({ msg: 'INVALID_AGENT', balance: 0, status: 0 });
     }
 
     // ProftGames envia campos ou no body ou no query ou aninhado em slot / game
-    const userCode = String(body.user_code || queryParams.user_code || body.user_id || queryParams.user_id || '');
+    const userCode = String(body.user_code || queryParams.user_code || body.user_id || queryParams.user_id || '').trim();
     const slot = body.slot || body.game || {};
     
     // 2. VALIDAÇÃO RIGOROSA DE VALORES (Sem higienização cega ou coerção de dados corrompidos)
@@ -65,14 +65,11 @@ export default async function handler(req, res) {
     // Identificador único da transação conforme doc ProftGames
     const txnId = String(slot.txn_id || body.txn_id || body.transaction_id || slot.transaction_id || '').trim();
 
-    // Localizar jogador no banco de dados Supabase
+    // Localizar jogador no banco de dados Supabase (sem fallback para administrador)
     let profile = null;
 
     if (userCode) {
-      if (userCode === 'supreme-owner-leonardo-gomes' || userCode === 'lordhahshs@gmail.com') {
-        const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('email', 'lordhahshs@gmail.com').maybeSingle();
-        profile = data;
-      } else if (userCode.includes('@')) {
+      if (userCode.includes('@')) {
         const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('email', userCode).maybeSingle();
         profile = data;
       } else {
@@ -82,12 +79,14 @@ export default async function handler(req, res) {
     }
 
     if (!profile) {
-      const { data: supreme } = await supabaseAdmin
-        .from('profiles')
-        .select('id, balance, email')
-        .eq('email', 'lordhahshs@gmail.com')
-        .maybeSingle();
-      profile = supreme;
+      console.warn(`[PROFT GAME_CALLBACK: JOGADOR INEXISTENTE] user_code=${userCode}`);
+      return res.status(200).json({
+        status: 0,
+        msg: 'INVALID_USER',
+        balance: 0.00,
+        user_balance: 0.00,
+        currency: 'BRL',
+      });
     }
 
     let saldoAtual = profile?.balance !== undefined && profile?.balance !== null
