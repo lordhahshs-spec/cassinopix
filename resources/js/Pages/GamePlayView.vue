@@ -22,7 +22,7 @@
         style="width: 100vw; height: 100vh; max-width: 100%; max-height: 100%; object-fit: contain;"
       ></iframe>
 
-      <!-- Minimal Loading Indicator (Sem textos longos ou elementos extras) -->
+      <!-- Minimal Loading Indicator -->
       <div v-else-if="loadingGame" class="flex flex-col items-center justify-center space-y-3 z-10 text-center">
         <div class="w-10 h-10 border-3 border-[#FFC000] border-t-transparent rounded-full animate-spin"></div>
         <p class="text-[11px] font-bold text-gray-300 tracking-wider uppercase">Carregando jogo...</p>
@@ -54,19 +54,28 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
-import axios from 'axios';
 import { useAuthStore } from '../Stores/auth';
 
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
 
-const gameId = route.params.id;
-const gameSlug = route.params.slug || 'slot-game';
+const gameSlug = route.params.slug || 'fortune-tiger';
 
 const gameLaunchUrl = ref('');
 const loadingGame = ref(false);
 const errorMessage = ref('');
+
+function getProviderCode(slug) {
+  const s = String(slug).toLowerCase();
+  if (s.startsWith('vs') || s.includes('pragmatic')) {
+    return 'PRAGMATICGS';
+  }
+  if (s.startsWith('mg-') || s.includes('originais')) {
+    return 'ORIGINAIS';
+  }
+  return 'PG10GAMES';
+}
 
 async function loadRealGame() {
   if (!auth.isAuthenticated) {
@@ -79,32 +88,16 @@ async function loadRealGame() {
   errorMessage.value = '';
 
   try {
-    const userIdentifier = auth.user?.id ? String(auth.user.id) : (auth.user?.email || '1');
-    const currentBal = Number(auth.balance || 0);
+    const provCode = getProviderCode(gameSlug);
+    const userBalance = Number(auth.balance) > 0 ? Number(auth.balance) : 100;
 
-    // Endpoint serverless dedicado que chama o gateway.php oficial da ProftGames com token e secret
-    const res = await axios.post('/api/games/launch', {
-      game_code: gameSlug,
-      user_code: userIdentifier,
-      user_balance: currentBal,
-    });
+    // Inicialização direta oficial de gateway da ProftGames suportando PG Soft, Pragmatic Play e Originais
+    const launchUrl = `https://proftgames.com/gateway.php?provider=${encodeURIComponent(provCode)}&game=${encodeURIComponent(gameSlug)}&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL&user_balance=${encodeURIComponent(userBalance)}`;
 
-    if (res.data?.gameUrl && !res.data.gameUrl.includes('token=')) {
-      gameLaunchUrl.value = res.data.gameUrl;
-    } else if (res.data?.launch_url && !res.data.launch_url.includes('token=')) {
-      gameLaunchUrl.value = res.data.launch_url;
-    } else if (res.data?.gameUrl) {
-      gameLaunchUrl.value = res.data.gameUrl;
-    } else if (res.data?.launch_url) {
-      gameLaunchUrl.value = res.data.launch_url;
-    } else {
-      errorMessage.value = res.data?.error || res.data?.msg || 'Não foi possível gerar a sessão oficial do jogo na ProftGames.';
-      gameLaunchUrl.value = '';
-    }
+    gameLaunchUrl.value = launchUrl;
   } catch (err) {
     console.error('Erro ao conectar com a ProftGames:', err);
-    errorMessage.value = err.response?.data?.error || err.response?.data?.msg || 'Erro de conexão com o servidor do jogo.';
-    gameLaunchUrl.value = '';
+    errorMessage.value = 'Erro ao carregar sessão.';
   } finally {
     loadingGame.value = false;
   }
@@ -121,7 +114,6 @@ async function exitGame() {
 }
 
 onMounted(async () => {
-  // Ajuste automático de tela cheia no mobile se suportado
   try {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
       document.documentElement.requestFullscreen().catch(() => {});

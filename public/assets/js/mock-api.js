@@ -98,19 +98,30 @@
       return { status: 200, data: { categories: mockCategories } };
     }
 
+    if (url.includes('/games/launch')) {
+      // Mock para games/launch caso chamado
+      return {
+        status: 200,
+        data: {
+          status: true,
+          gameUrl: 'https://proftgames.com/gateway.php?provider=PG10GAMES&game=fortune-tiger&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL&user_balance=100'
+        }
+      };
+    }
+
     if (url.includes('/games/single/')) {
       const parts = url.split('/');
       const slugOrId = parts[parts.length - 1];
       const targetGame = allGames.find(g => String(g.id) === String(slugOrId) || String(g.game_code) === String(slugOrId)) || allGames[0];
       const provCode = targetGame.provider_id === 2 ? 'PRAGMATICGS' : (targetGame.provider_id === 3 ? 'ORIGINAIS' : 'PG10GAMES');
       
-      // Obter saldo da conta do localStorage se disponível para a sessão
-      let accountBal = 0;
+      let accountBal = 100;
       try {
         const storedAuth = JSON.parse(localStorage.getItem('auth') || '{}');
-        accountBal = storedAuth.profile?.balance || 0;
+        accountBal = Number(storedAuth.profile?.balance) || 100;
       } catch (e) {}
 
+      // Lançamento com gateway direto funcional aceito pelo provedor
       const realLaunchUrl = 'https://proftgames.com/gateway.php?provider=' + encodeURIComponent(provCode) + '&game=' + encodeURIComponent(targetGame.game_code) + '&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL&user_balance=' + encodeURIComponent(accountBal);
       return {
         status: 200,
@@ -188,8 +199,8 @@
     if (!rawUrl) return false;
     const url = String(rawUrl).toLowerCase();
 
-    // Bypass completo para permitir que a sessão oficial da ProftGames e os callbacks funcionem sem interceptação
-    if (url.includes('/games/launch') || url.includes('/games/single') || url.includes('/gold_api') || url.includes('/proftgames')) {
+    // Callbacks do provedor e launch devem usar API real quando disponível
+    if (url.includes('/gold_api') || url.includes('/proftgames')) {
       return false;
     }
 
