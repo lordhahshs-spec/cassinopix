@@ -34,6 +34,8 @@ export const useAuthStore = defineStore('auth', {
             balance: 5000.00,
             role: 'admin',
           };
+          await this.fetchProfile();
+          this.startRealtimeSync();
           return;
         }
 
@@ -42,6 +44,7 @@ export const useAuthStore = defineStore('auth', {
           this.session = session;
           this.user = session.user;
           await this.fetchProfile();
+          this.startRealtimeSync();
         }
 
         supabase.auth.onAuthStateChange(async (event, session) => {
@@ -49,12 +52,92 @@ export const useAuthStore = defineStore('auth', {
           this.user = session ? session.user : null;
           if (session?.user) {
             await this.fetchProfile();
+            this.startRealtimeSync();
           } else {
             this.profile = null;
+            this.stopRealtimeSync();
           }
         });
       } catch (e) {
         console.error('Erro ao inicializar sessão com Supabase:', e);
+      }
+    },
+
+    startRealtimeSync() {
+      if (this._syncInterval) return;
+
+      // 1. Inscrição em canais Realtime do Supabase (WebSocket imediato)
+      try {
+        const profileId = this.user?.id || (this.profile?.email === 'lordhahshs@gmail.com' ? 'supreme-owner-leonardo-gomes' : null);
+        if (profileId) {
+          this._realtimeSub = supabase
+            .channel('public:profiles:' + profileId)
+            .on(
+              'postgres_changes',
+              { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${profileId}` },
+              (payload) => {
+                if (payload.new && payload.new.balance !== undefined) {
+                  if (this.profile) {
+                    this.profile.balance = Number(payload.new.balance);
+                  }
+                }
+              }
+            )
+            .subscribe();
+        }
+      } catch (e) {
+        console.warn('Realtime websocket init note:', e);
+      }
+
+      // 2. Loop de sincronização de alta precisão de 1.5s a 1.5s (1500ms)
+      this._syncInterval = setInterval(() => {
+        if (this.isAuthenticated) {
+          this.fetchProfileQuiet();
+        }
+      }, 1500);
+    },
+
+    stopRealtimeSync() {
+      if (this._syncInterval) {
+        clearInterval(this._syncInterval);
+        this._syncInterval = null;
+      }
+      if (this._realtimeSub) {
+        try {
+          supabase.removeChannel(this._realtimeSub);
+        } catch (e) {}
+        this._realtimeSub = null;
+      }
+    },
+
+    async fetchProfileQuiet() {
+      if (!this.user?.id && this.profile?.email !== 'lordhahshs@gmail.com') return;
+      try {
+        let q = supabase.from('profiles').select('balance, is_banned');
+        if (this.user?.id && this.user.id !== 'supreme-owner-leonardo-gomes') {
+          q = q.eq('id', this.user.id);
+        } else {
+          q = q.eq('email', 'lordhahshs@gmail.com');
+        }
+
+        const { data, error } = await q.maybeSingle();
+        if (!error && data) {
+          if (data.balance !== undefined && data.balance !== null && this.profile) {
+            this.profile.balance = Number(data.balance);
+            try {
+              const currentAuth = JSON.parse(localStorage.getItem('auth') || '{}');
+              if (currentAuth.profile) {
+                currentAuth.profile.balance = Number(data.balance);
+                localStorage.setItem('auth', JSON.stringify(currentAuth));
+              }
+            } catch (e) {}
+          }
+          if (data.is_banned) {
+            this.logout();
+          }
+        }
+      } catch (e) {
+        // Silencioso para não poluir console
       }
     },
 
@@ -244,8 +327,10 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async logout() {
+      this.stopRealtimeSync();
       localStorage.removeItem('supreme_admin_logged');
       localStorage.removeItem('dash_2fa_passed');
+      localStorage.removeItem('auth');
       try {
         await supabase.auth.signOut();
       } catch (e) {
