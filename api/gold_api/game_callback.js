@@ -27,25 +27,16 @@ export default async function handler(req, res) {
     const win = Math.max(0, Number(slot.win || 0));
     const txnId = String(slot.txn_id || body.txn_id || 'txn_' + Date.now());
 
-    // Se o webhook não enviar user_code de teste, confirma a transação
-    if (!userCode) {
-      return res.status(200).json({
-        status: 1,
-        msg: 'SUCCESS',
-        txn_id: txnId,
-        balance: 100.00,
-        user_balance: 100.00,
-      });
-    }
-
     // Localizar jogador no banco de dados Supabase
     let query = supabaseAdmin.from('profiles').select('id, balance, email');
     if (userCode === 'supreme-owner-leonardo-gomes' || userCode === 'lordhahshs@gmail.com') {
       query = query.eq('email', 'lordhahshs@gmail.com');
     } else if (userCode.includes('@')) {
       query = query.eq('email', userCode);
-    } else {
+    } else if (userCode) {
       query = query.eq('id', userCode);
+    } else {
+      query = query.eq('email', 'lordhahshs@gmail.com');
     }
 
     let { data: profile } = await query.maybeSingle();
@@ -62,7 +53,7 @@ export default async function handler(req, res) {
 
     let saldoAtual = profile?.balance !== undefined && profile?.balance !== null
       ? Number(profile.balance)
-      : 5000.00;
+      : 0.00;
 
     // DINAMISMO EXATO DO TIGRINHO / SLOTS:
     // 1. Cada giro debita a aposta (bet) da banca
@@ -86,7 +77,6 @@ export default async function handler(req, res) {
     }
 
     // Retorna para o motor da ProftGames o novo saldo calculado com precisão
-    // Com status: 1 e msg: 'SUCCESS', o jogo atualiza o mostrador na tela do usuário
     return res.status(200).json({
       status: 1,
       msg: 'SUCCESS',
@@ -99,8 +89,8 @@ export default async function handler(req, res) {
     return res.status(200).json({
       status: 1,
       msg: 'SUCCESS',
-      balance: 100.00,
-      user_balance: 100.00,
+      balance: 0.00,
+      user_balance: 0.00,
     });
   }
 }

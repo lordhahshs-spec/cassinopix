@@ -91,7 +91,7 @@ async function loadRealGame() {
   try {
     const provCode = getProviderCode(gameSlug);
     const userIdentifier = auth.user?.id ? String(auth.user.id) : (auth.user?.email || '1');
-    const userBalance = Number(auth.balance) > 0 ? Number(auth.balance) : 100;
+    const userBalance = Number(auth.balance || 0);
 
     // 1. Tenta obter a launch_url gerada pela API oficial da ProftGames (POST com credenciais)
     const res = await axios.post('/api/games/launch', {
@@ -111,10 +111,11 @@ async function loadRealGame() {
     }
   } catch (err) {
     console.warn('Tentando fallback direto de inicialização:', err);
-    // Se o POST direto falhar, usa a URL direta de inicialização da ProftGames
+    // Se o POST direto falhar, usa a URL direta de inicialização da ProftGames com o saldo real do usuário
     const provCode = getProviderCode(gameSlug);
-    const userBalance = Number(auth.balance) > 0 ? Number(auth.balance) : 100;
-    gameLaunchUrl.value = `https://proftgames.com/gateway.php?provider=${encodeURIComponent(provCode)}&game=${encodeURIComponent(gameSlug)}&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL&user_balance=${encodeURIComponent(userBalance)}`;
+    const userBalance = Number(auth.balance || 0);
+    const userIdentifier = auth.user?.id ? String(auth.user.id) : (auth.user?.email || '1');
+    gameLaunchUrl.value = `https://proftgames.com/gateway.php?provider=${encodeURIComponent(provCode)}&game=${encodeURIComponent(gameSlug)}&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL&user_balance=${encodeURIComponent(userBalance)}&user_code=${encodeURIComponent(userIdentifier)}`;
   } finally {
     loadingGame.value = false;
   }
