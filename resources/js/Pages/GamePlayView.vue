@@ -163,20 +163,24 @@ async function loadRealGame() {
   errorMessage.value = '';
 
   try {
-    // 1. Chamar endpoint oficial de inicialização de jogo
+    // 1. Chamar endpoint oficial de inicialização de jogo com o user_code e saldo sincronizado
+    const userIdentifier = auth.user?.id || auth.user?.email || '1';
+    const currentBal = Number(auth.balance || 0);
+
     const res = await axios.post('/api/games/launch', {
       game_code: gameSlug,
-      user_code: auth.user?.id || '1',
+      user_code: userIdentifier,
+      user_balance: currentBal,
     });
 
-    if (res.data?.gameUrl && !res.data.gameUrl.includes('gateway.php')) {
+    if (res.data?.gameUrl) {
       gameLaunchUrl.value = res.data.gameUrl;
     } else if (res.data?.launch_url) {
       gameLaunchUrl.value = res.data.launch_url;
     } else {
       // 2. Fallback de rota alternativa caso aplicável
       const resAlt = await axios.get(`/api/games/single/${gameId || gameSlug}`);
-      if (resAlt.data?.gameUrl && !resAlt.data.gameUrl.includes('gateway.php')) {
+      if (resAlt.data?.gameUrl) {
         gameLaunchUrl.value = resAlt.data.gameUrl;
       } else {
         errorMessage.value = res.data?.msg || res.data?.error || 'Não foi possível carregar a sessão oficial do jogo na ProftGames.';

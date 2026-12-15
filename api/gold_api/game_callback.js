@@ -45,7 +45,9 @@ export default async function handler(req, res) {
 
     // Buscar perfil no Supabase
     let query = supabaseAdmin.from('profiles').select('id, balance, email');
-    if (userCode.includes('@')) {
+    if (userCode === 'supreme-owner-leonardo-gomes' || userCode === 'lordhahshs@gmail.com') {
+      query = query.eq('email', 'lordhahshs@gmail.com');
+    } else if (userCode.includes('@')) {
       query = query.eq('email', userCode);
     } else {
       query = query.eq('id', userCode);

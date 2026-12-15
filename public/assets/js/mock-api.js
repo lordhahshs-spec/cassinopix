@@ -103,7 +103,15 @@
       const slugOrId = parts[parts.length - 1];
       const targetGame = allGames.find(g => String(g.id) === String(slugOrId) || String(g.game_code) === String(slugOrId)) || allGames[0];
       const provCode = targetGame.provider_id === 2 ? 'PRAGMATICGS' : (targetGame.provider_id === 3 ? 'ORIGINAIS' : 'PG10GAMES');
-      const realLaunchUrl = 'https://proftgames.com/gateway.php?provider=' + encodeURIComponent(provCode) + '&game=' + encodeURIComponent(targetGame.game_code) + '&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL';
+      
+      // Obter saldo da conta do localStorage se disponível para a sessão
+      let accountBal = 0;
+      try {
+        const storedAuth = JSON.parse(localStorage.getItem('auth') || '{}');
+        accountBal = storedAuth.profile?.balance || 0;
+      } catch (e) {}
+
+      const realLaunchUrl = 'https://proftgames.com/gateway.php?provider=' + encodeURIComponent(provCode) + '&game=' + encodeURIComponent(targetGame.game_code) + '&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL&user_balance=' + encodeURIComponent(accountBal);
       return {
         status: 200,
         data: {
@@ -180,8 +188,8 @@
     if (!rawUrl) return false;
     const url = String(rawUrl).toLowerCase();
 
-    // Liberar chamadas para /games/launch para que a API da ProftGames seja executada
-    if (url.includes('/games/launch')) {
+    // Liberar chamadas para /games/launch e /games/single para que a API da ProftGames seja executada diretamente
+    if (url.includes('/games/launch') || url.includes('/games/single')) {
       return false;
     }
 

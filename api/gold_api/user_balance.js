@@ -35,6 +35,21 @@ export default async function handler(req, res) {
       });
     }
 
+    // Se for a conta suprema ou ID especial, prioriza busca direta
+    if (userCode === 'supreme-owner-leonardo-gomes' || userCode === 'lordhahshs@gmail.com') {
+      let querySupreme = supabaseAdmin.from('profiles').select('id, balance, email').eq('email', 'lordhahshs@gmail.com');
+      const { data: profSupreme } = await querySupreme.maybeSingle();
+      if (profSupreme?.balance !== undefined) {
+        const bal = Number(Math.max(0, Number(profSupreme.balance)).toFixed(2));
+        return res.status(200).json({
+          status: 1,
+          msg: 'SUCCESS',
+          balance: bal,
+          user_balance: bal,
+        });
+      }
+    }
+
     // Busca no Supabase por ID ou por Email
     let query = supabaseAdmin.from('profiles').select('id, balance, email');
     if (userCode.includes('@')) {
@@ -46,7 +61,6 @@ export default async function handler(req, res) {
     const { data: profile, error } = await query.maybeSingle();
 
     if (error || !profile) {
-      // Se não achar perfil específico, devolve formato aceito pelo motor ProftGames
       return res.status(200).json({
         status: 1,
         msg: 'INVALID_USER',
@@ -55,13 +69,13 @@ export default async function handler(req, res) {
       });
     }
 
-    const saldo = Number(profile.balance) || 0;
+    const saldo = Number(Math.max(0, Number(profile.balance || 0)).toFixed(2));
 
     return res.status(200).json({
       status: 1,
       msg: 'SUCCESS',
-      balance: Number(saldo.toFixed(2)),
-      user_balance: Number(saldo.toFixed(2)),
+      balance: saldo,
+      user_balance: saldo,
     });
   } catch (err) {
     console.error('[ProftGames user_balance error]:', err);

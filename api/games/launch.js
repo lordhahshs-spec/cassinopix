@@ -16,22 +16,32 @@ export default async function handler(req, res) {
   const providerCode = body.provider_code || query.provider_code || (
     gameCode.startsWith('vs') ? 'PRAGMATICGS' : (gameCode.startsWith('mg-') ? 'ORIGINAIS' : 'PG10GAMES')
   );
-  const userCode = body.user_code || query.user_code || '1';
+  const userCode = String(body.user_code || query.user_code || '1');
 
-  // Buscar saldo no Supabase
-  let saldo = 0.00;
-  if (userCode) {
-    let q = supabaseAdmin.from('profiles').select('balance');
-    if (userCode.includes('@')) {
-      q = q.eq('email', userCode);
+  // Prioriza o saldo vindo do body caso enviado, ou busca no Supabase
+  let saldo = body.user_balance !== undefined && body.user_balance !== null ? Number(body.user_balance) : null;
+
+  if (saldo === null || isNaN(saldo)) {
+    if (userCode) {
+      let q = supabaseAdmin.from('profiles').select('balance');
+      if (userCode.includes('@')) {
+        q = q.eq('email', userCode);
+      } else {
+        q = q.eq('id', userCode);
+      }
+      const { data: prof } = await q.maybeSingle();
+      if (prof?.balance !== undefined && prof?.balance !== null) {
+        saldo = Math.max(0, Number(prof.balance));
+      } else {
+        saldo = 0.00;
+      }
     } else {
-      q = q.eq('id', userCode);
-    }
-    const { data: prof } = await q.maybeSingle();
-    if (prof?.balance !== undefined && prof?.balance !== null) {
-      saldo = Math.max(0, Number(prof.balance));
+      saldo = 0.00;
     }
   }
+
+  // Garantir precisão de 2 casas decimais e não negativo
+  saldo = Number(Math.max(0, Number(saldo || 0)).toFixed(2));
 
   const payload = {
     agentToken: PROFT_CONFIG.agentToken,

@@ -82,6 +82,7 @@ export const useAuthStore = defineStore('auth', {
             .single();
 
           this.profile = newProfile;
+        } else if (data) {
           if (data.is_banned) {
             await supabase.auth.signOut();
             this.user = null;
@@ -91,6 +92,10 @@ export const useAuthStore = defineStore('auth', {
             return;
           }
           this.profile = data;
+        }
+
+        if (this.profile) {
+          localStorage.setItem('auth', JSON.stringify({ user: this.user, profile: this.profile }));
         }
       } catch (err) {
         console.error('Erro ao buscar perfil no Supabase:', err);
@@ -143,6 +148,8 @@ export const useAuthStore = defineStore('auth', {
             role: 'admin',
           };
 
+          // Salvar estado em localStorage para sincronização entre abas e iframes
+          localStorage.setItem('auth', JSON.stringify({ user: this.user, profile: this.profile }));
           localStorage.setItem('supreme_admin_logged', 'true');
           localStorage.setItem('dash_2fa_passed', 'true'); // Dono supremo já verificado
           this.isAuthModalOpen = false;
