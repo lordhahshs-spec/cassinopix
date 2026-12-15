@@ -31,9 +31,10 @@ export const useAuthStore = defineStore('auth', {
             email: 'lordhahshs@gmail.com',
             cpf: '061.571.081-69',
             phone: '(11) 99999-9999',
-            balance: 100.00,
+            balance: 0.00,
             role: 'admin',
           };
+          // Carrega o saldo real gravado no Supabase para nunca sobrescrever com 100
           await this.fetchProfile();
           this.startRealtimeSync();
           return;
@@ -68,16 +69,21 @@ export const useAuthStore = defineStore('auth', {
 
       // 1. Inscrição em canais Realtime do Supabase (WebSocket imediato)
       try {
-        const profileId = this.user?.id || (this.profile?.email === 'lordhahshs@gmail.com' ? 'supreme-owner-leonardo-gomes' : null);
-        if (profileId) {
+        const userEmail = this.profile?.email || this.user?.email;
+        const profileId = this.profile?.id || this.user?.id;
+        if (profileId || userEmail) {
+          const filterStr = profileId && profileId !== 'supreme-owner-leonardo-gomes'
+            ? `id=eq.${profileId}`
+            : (userEmail ? `email=eq.${userEmail}` : null);
+
           this._realtimeSub = supabase
-            .channel('public:profiles:' + profileId)
+            .channel('public:profiles:' + (profileId || userEmail))
             .on(
               'postgres_changes',
-              { event: 'UPDATE', schema: 'public', table: 'profiles', filter: `id=eq.${profileId}` },
+              filterStr ? { event: 'UPDATE', schema: 'public', table: 'profiles', filter: filterStr } : { event: 'UPDATE', schema: 'public', table: 'profiles' },
               (payload) => {
                 if (payload.new && payload.new.balance !== undefined) {
-                  if (this.profile) {
+                  if (this.profile && (!userEmail || payload.new.email === userEmail || payload.new.id === profileId)) {
                     this.profile.balance = Number(payload.new.balance);
                   }
                 }
@@ -144,22 +150,24 @@ export const useAuthStore = defineStore('auth', {
     async fetchProfile() {
       if (!this.user?.id) return;
       try {
-        const { data, error } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', this.user.id)
-          .single();
+        let q = supabase.from('profiles').select('*');
+        if (this.user.id !== 'supreme-owner-leonardo-gomes') {
+          q = q.eq('id', this.user.id);
+        } else {
+          q = q.eq('email', 'lordhahshs@gmail.com');
+        }
 
-        if (error && error.code === 'PGRST116') {
-          // Criar perfil caso não exista - saldo 0.00 obrigatório para quem não depositou
-          const initialBal = this.profile?.email === 'lordhahshs@gmail.com' ? 100.00 : 0.00;
+        const { data, error } = await q.maybeSingle();
+
+        if (!data) {
+          // Criar perfil caso não exista - saldo 0.00 obrigatório
           const { data: newProfile } = await supabase
             .from('profiles')
             .insert({
               id: this.user.id,
               name: this.user.user_metadata?.name || this.user.email?.split('@')[0],
               email: this.user.email,
-              balance: initialBal,
+              balance: 0.00,
               role: this.profile?.email === 'lordhahshs@gmail.com' ? 'admin' : 'user',
             })
             .select()
@@ -207,7 +215,7 @@ export const useAuthStore = defineStore('auth', {
           this.session = { access_token: 'supreme-token', user: supremeUser };
 
           // Busca o saldo atual do perfil no Supabase para não resetar ganhos obtidos
-          let currentBalance = 100.00;
+          let currentBalance = 0.00;
           try {
             const { data: dbProfile } = await supabase
               .from('profiles')
