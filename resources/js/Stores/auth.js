@@ -89,12 +89,12 @@ export const useAuthStore = defineStore('auth', {
         console.warn('Realtime websocket init note:', e);
       }
 
-      // 2. Loop de sincronização de alta precisão de 1.0s (1000ms) para reflexo instantâneo de cada giro
+      // 2. Loop de sincronização de alta precisão de 500ms para reflexo instantâneo de cada giro
       this._syncInterval = setInterval(() => {
         if (this.isAuthenticated) {
           this.fetchProfileQuiet();
         }
-      }, 1000);
+      }, 500);
     },
 
     stopRealtimeSync() {

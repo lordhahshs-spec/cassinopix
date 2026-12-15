@@ -21,7 +21,8 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    const userCode = String(body.user_code || '');
+    const queryParams = req.query || {};
+    const userCode = String(body.user_code || queryParams.user_code || body.user_id || queryParams.user_id || '');
 
     // Busca perfil do usuário no Supabase para retornar o saldo exato e dinâmico atual
     let query = supabaseAdmin.from('profiles').select('id, balance, email');
@@ -30,7 +31,7 @@ export default async function handler(req, res) {
     } else if (userCode.includes('@')) {
       query = query.eq('email', userCode);
     } else if (userCode) {
-      query = query.eq('id', userCode);
+      query = query.or(`id.eq.${userCode},email.eq.${userCode}`);
     } else {
       query = query.eq('email', 'lordhahshs@gmail.com');
     }

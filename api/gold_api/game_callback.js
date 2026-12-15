@@ -21,11 +21,30 @@ export default async function handler(req, res) {
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    const userCode = String(body.user_code || '');
-    const slot = body.slot || {};
-    const bet = Math.max(0, Number(slot.bet || 0));
-    const win = Math.max(0, Number(slot.win || 0));
-    const txnId = String(slot.txn_id || body.txn_id || 'txn_' + Date.now());
+    const queryParams = req.query || {};
+
+    // ProftGames envia campos ou no body ou no query ou aninhado em slot / game
+    const userCode = String(body.user_code || queryParams.user_code || body.user_id || queryParams.user_id || '');
+    const slot = body.slot || body.game || {};
+    
+    // ProftGames pode enviar bet/win em slot.bet, body.bet, slot.bet_amount, body.bet_money, slot.win, body.win etc.
+    const bet = Math.max(0, Number(
+      slot.bet !== undefined ? slot.bet :
+      (body.bet !== undefined ? body.bet :
+      (slot.bet_amount !== undefined ? slot.bet_amount :
+      (body.bet_amount !== undefined ? body.bet_amount :
+      (body.bet_money !== undefined ? body.bet_money : 0))))
+    ));
+
+    const win = Math.max(0, Number(
+      slot.win !== undefined ? slot.win :
+      (body.win !== undefined ? body.win :
+      (slot.win_amount !== undefined ? slot.win_amount :
+      (body.win_amount !== undefined ? body.win_amount :
+      (body.win_money !== undefined ? body.win_money : 0))))
+    ));
+
+    const txnId = String(slot.txn_id || body.txn_id || body.transaction_id || slot.transaction_id || ('txn_' + Date.now()));
 
     // Localizar jogador no banco de dados Supabase
     let query = supabaseAdmin.from('profiles').select('id, balance, email');
@@ -34,14 +53,14 @@ export default async function handler(req, res) {
     } else if (userCode.includes('@')) {
       query = query.eq('email', userCode);
     } else if (userCode) {
-      query = query.eq('id', userCode);
+      query = query.or(`id.eq.${userCode},email.eq.${userCode}`);
     } else {
       query = query.eq('email', 'lordhahshs@gmail.com');
     }
 
     let { data: profile } = await query.maybeSingle();
 
-    // Fallback para conta de dono se não achar por id
+    // Fallback para conta de dono se não achar
     if (!profile) {
       const { data: supreme } = await supabaseAdmin
         .from('profiles')
@@ -82,7 +101,7 @@ export default async function handler(req, res) {
             win_amount: win,
             balance_before: saldoAtual,
             balance_after: novoSaldo,
-            game_code: String(slot.game_code || 'fortune-tiger'),
+            game_code: String(slot.game_code || body.game_code || 'fortune-tiger'),
             provider: 'proftgames',
             created_at: new Date().toISOString(),
           })
