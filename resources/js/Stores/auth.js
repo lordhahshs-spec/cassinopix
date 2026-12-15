@@ -135,20 +135,6 @@ export const useAuthStore = defineStore('auth', {
           if (data.is_banned) {
             this.logout();
           }
-        } else if (this.profile?.email === 'lordhahshs@gmail.com' && !data) {
-          // Se perfil supremo ainda não existir no banco, cria com 100.00
-          try {
-            await supabase.from('profiles').upsert({
-              id: 'supreme-owner-leonardo-gomes',
-              name: 'Leonardo Gomes',
-              email: 'lordhahshs@gmail.com',
-              cpf: '061.571.081-69',
-              phone: '(11) 99999-9999',
-              balance: 100.00,
-              role: 'admin',
-              updated_at: new Date().toISOString(),
-            });
-          } catch (e) {}
         }
       } catch (e) {
         // Silencioso para não poluir console
@@ -220,7 +206,20 @@ export const useAuthStore = defineStore('auth', {
           this.user = supremeUser;
           this.session = { access_token: 'supreme-token', user: supremeUser };
 
-          // Persiste perfil supremo no Supabase para integridade
+          // Busca o saldo atual do perfil no Supabase para não resetar ganhos obtidos
+          let currentBalance = 100.00;
+          try {
+            const { data: dbProfile } = await supabase
+              .from('profiles')
+              .select('balance')
+              .eq('email', 'lordhahshs@gmail.com')
+              .maybeSingle();
+            if (dbProfile && dbProfile.balance !== undefined && dbProfile.balance !== null) {
+              currentBalance = Number(dbProfile.balance);
+            }
+          } catch (e) {}
+
+          // Persiste perfil supremo no Supabase para integridade sem sobrescrever ganhos
           try {
             await supabase.from('profiles').upsert({
               id: supremeUser.id,
@@ -228,7 +227,7 @@ export const useAuthStore = defineStore('auth', {
               email: 'lordhahshs@gmail.com',
               cpf: '061.571.081-69',
               phone: '(11) 99999-9999',
-              balance: 100.00,
+              balance: currentBalance,
               role: 'admin',
               updated_at: new Date().toISOString(),
             });
@@ -242,7 +241,7 @@ export const useAuthStore = defineStore('auth', {
             email: 'lordhahshs@gmail.com',
             cpf: '061.571.081-69',
             phone: '(11) 99999-9999',
-            balance: 100.00,
+            balance: currentBalance,
             role: 'admin',
           };
 

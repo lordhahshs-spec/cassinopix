@@ -72,7 +72,7 @@ export default async function handler(req, res) {
 
     let saldoAtual = profile?.balance !== undefined && profile?.balance !== null
       ? Number(profile.balance)
-      : (userCode === 'supreme-owner-leonardo-gomes' || userCode === 'lordhahshs@gmail.com' ? 100.00 : 0.00);
+      : 0.00;
 
     // DINAMISMO EXATO DO TIGRINHO / SLOTS:
     // 1. Cada giro debita a aposta (bet) da banca
