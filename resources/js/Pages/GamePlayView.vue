@@ -84,7 +84,7 @@ function getProviderCode(slug) {
   if (s.startsWith('vs') || s.includes('pragmatic')) {
     return 'PRAGMATICGS';
   }
-  return 'PG10GAMES';
+  return 'PGSOFT';
 }
 
 async function loadRealGame() {

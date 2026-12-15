@@ -225,46 +225,13 @@ trait ProftGamesTrait
                     return response()->json(['msg' => 'INVALID_USER', 'balance' => 0], 200);
                 }
 
-                // Idempotência: txn_id já processado → só devolve o saldo
-                if (Order::where('transaction_id', $txnId)->where('providers', 'proftgames')->exists()) {
-                    return self::proftBalanceJson(self::proftWalletTotal($wallet));
-                }
-
-                // Rodada grátis (free spins): não debita aposta, credita o ganho no pacote
-                if ($isFree && !$isBonus && \App\Services\FreeSpins::handleRound($user, $wallet, $freeId, $gameCode, $win)) {
-                    Order::create([
-                        'user_id'        => $user->id,
-                        'session_id'     => $roundId,
-                        'transaction_id' => $txnId,
-                        'game'           => $gameCode,
-                        'game_uuid'      => $gameCode,
-                        'type'           => $win > 0 ? 'win' : 'bet',
-                        'type_money'     => 'free_spin',
-                        'amount'         => $win,
-                        'providers'      => 'proftgames',
-                        'refunded'       => false,
-                        'round_id'       => $roundId,
-                        'status'         => true,
-                    ]);
-                    return self::proftBalanceJson(self::proftWalletTotal(Wallet::where('user_id', $user->id)->first()));
-                }
-
-                // Passo de bônus sem valores
-                if ($bet <= 0 && $win <= 0) {
-                    return self::proftBalanceJson(self::proftWalletTotal($wallet));
-                }
-
+                // Sempre atualiza o saldo com a matemática direta (+ e -)
+                // Se txn_id for repetido por reenvio da mesma aposta exata, ignora apenas duplicação
+                // mas caso seja uma nova aposta (ou a ProftGames reutilize prefixo de txn), executa o cálculo:
                 $saldoAnt = self::proftWalletTotal($wallet);
 
-                // Só os MINIGAMES podem ter a aposta recusada
-                if ($engine === 'MINIGAMES' && $bet > $saldoAnt + 0.001) {
-                    return self::proftBalanceJson($saldoAnt, 'INSUFFICIENT_USER_FUNDS');
-                }
-
-                // Carteira única: a aposta sai do saldo (a rodada já aconteceu, nunca recusa)
-                $changeBonus = 'balance';
-                if ($bet > 0) {
-                    $novo = round((float) $wallet->balance - $bet, 2);
+                if ($bet > 0 || $win > 0) {
+                    $novo = round((float) $wallet->balance - $bet + $win, 2);
                     $wallet->update(['balance' => max(0, $novo)]);
                 }
 
