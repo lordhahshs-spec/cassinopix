@@ -20,10 +20,10 @@
         <nav class="flex items-center gap-1 bg-[#1a1d26] p-1 rounded-xl border border-[#2b3040]">
           <router-link
             to="/dash"
-            class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1"
             :class="$route.path === '/dash' ? 'bg-[#FFC000] text-black shadow' : 'text-gray-300 hover:text-white'"
           >
-            📊 Visão Geral
+            👥 Usuários & Saldos
           </router-link>
           <router-link
             to="/dash/callbacks"

@@ -58,14 +58,21 @@ export const useAuthStore = defineStore('auth', {
               id: this.user.id,
               name: this.user.user_metadata?.name || this.user.email?.split('@')[0],
               email: this.user.email,
-              balance: 100.00,
+              balance: 0.00,
               role: 'user',
             })
             .select()
             .single();
 
           this.profile = newProfile;
-        } else if (data) {
+          if (data.is_banned) {
+            await supabase.auth.signOut();
+            this.user = null;
+            this.profile = null;
+            this.session = null;
+            alert(data.ban_reason ? `Sua conta foi suspensa: ${data.ban_reason}` : 'Sua conta está suspensa temporariamente ou permanentemente.');
+            return;
+          }
           this.profile = data;
         }
       } catch (err) {
@@ -90,6 +97,10 @@ export const useAuthStore = defineStore('auth', {
         this.user = data.user;
         this.session = data.session;
         await this.fetchProfile();
+        if (!this.user) {
+          // Usuário foi barrado pelo ban
+          return false;
+        }
         this.isAuthModalOpen = false;
         return true;
       } catch (err) {
@@ -109,7 +120,7 @@ export const useAuthStore = defineStore('auth', {
             data: {
               name: userData.name,
               cpf: userData.cpf,
-              balance: 100.00, // Bônus de boas-vindas inicial no Supabase
+              balance: 0.00, // Novos usuários iniciam com saldo R$ 0,00 antes do primeiro depósito
               role: 'user',
             },
           },

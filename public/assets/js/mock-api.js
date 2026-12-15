@@ -22,7 +22,7 @@
     max_deposit: 10000,
     min_withdrawal: 20,
     max_withdrawal: 5000,
-    initial_bonus: 100,
+    initial_bonus: 0,
     suitpay_is_enable: 1,
     disable_spin: 0
   };
@@ -165,7 +165,7 @@
         return {
           status: 200,
           data: {
-            user: { id: 1, name: 'Jogador', email: 'jogador@teste.com', balance: 50.0 },
+            user: { id: 1, name: 'Jogador', email: 'jogador@teste.com', balance: 0.0 },
             status: true
           }
         };

@@ -19,7 +19,7 @@ export default async function handler(req, res) {
   const userCode = body.user_code || query.user_code || '1';
 
   // Buscar saldo no Supabase
-  let saldo = 100.00;
+  let saldo = 0.00;
   if (userCode) {
     let q = supabaseAdmin.from('profiles').select('balance');
     if (userCode.includes('@')) {
@@ -28,8 +28,8 @@ export default async function handler(req, res) {
       q = q.eq('id', userCode);
     }
     const { data: prof } = await q.maybeSingle();
-    if (prof?.balance !== undefined) {
-      saldo = Number(prof.balance);
+    if (prof?.balance !== undefined && prof?.balance !== null) {
+      saldo = Math.max(0, Number(prof.balance));
     }
   }
 
