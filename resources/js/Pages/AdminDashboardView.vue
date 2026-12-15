@@ -122,6 +122,7 @@
             <tr>
               <th class="p-4">Jogador</th>
               <th class="p-4">E-mail / ID</th>
+              <th class="p-4">CPF / WhatsApp</th>
               <th class="p-4">Saldo Oficial</th>
               <th class="p-4">Status da Conta</th>
               <th class="p-4">Criado em</th>
@@ -130,7 +131,7 @@
           </thead>
           <tbody class="divide-y divide-[#262832]">
             <tr v-if="filteredUsers.length === 0">
-              <td colspan="6" class="p-8 text-center text-gray-500">
+              <td colspan="7" class="p-8 text-center text-gray-500">
                 Nenhum jogador encontrado com os filtros aplicados.
               </td>
             </tr>
@@ -156,6 +157,12 @@
               <td class="p-4">
                 <p class="font-mono text-xs text-gray-200">{{ u.email }}</p>
                 <p class="font-mono text-[10px] text-gray-500 truncate max-w-[160px]" :title="u.id">ID: {{ u.id }}</p>
+              </td>
+
+              <!-- CPF e WhatsApp -->
+              <td class="p-4 space-y-0.5">
+                <p class="text-xs text-gray-200 font-mono">{{ u.cpf || '—' }}</p>
+                <p class="text-[10px] text-emerald-400 font-semibold">{{ u.phone || 'Sem WhatsApp' }}</p>
               </td>
 
               <!-- Saldo Real -->

