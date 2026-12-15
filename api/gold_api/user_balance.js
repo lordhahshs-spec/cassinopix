@@ -60,6 +60,7 @@ export default async function handler(req, res) {
       msg: 'SUCCESS',
       balance: saldoFormatado,
       user_balance: saldoFormatado,
+      currency: 'BRL',
     });
   } catch (err) {
     console.error('[ProftGames user_balance error]:', err);

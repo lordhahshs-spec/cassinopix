@@ -122,6 +122,7 @@ export default async function handler(req, res) {
       txn_id: txnId,
       balance: novoSaldo,
       user_balance: novoSaldo,
+      currency: 'BRL',
     });
   } catch (err) {
     console.error('[ProftGames game_callback error]:', err);
@@ -130,6 +131,7 @@ export default async function handler(req, res) {
       msg: 'SUCCESS',
       balance: 0.00,
       user_balance: 0.00,
+      currency: 'BRL',
     });
   }
 }

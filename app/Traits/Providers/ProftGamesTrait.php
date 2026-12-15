@@ -80,10 +80,16 @@ trait ProftGamesTrait
         return round((float) $wallet->getAttributes()['balance'], 2);
     }
 
-    private static function proftBalanceJson(float $saldo, string $msg = '')
+    private static function proftBalanceJson(float $saldo, string $msg = 'SUCCESS')
     {
         $saldo = round(max(0, $saldo), 2);
-        return response()->json(['msg' => $msg, 'balance' => $saldo, 'user_balance' => $saldo], 200);
+        return response()->json([
+            'status' => 1,
+            'msg' => $msg ?: 'SUCCESS',
+            'balance' => $saldo,
+            'user_balance' => $saldo,
+            'currency' => 'BRL'
+        ], 200);
     }
 
     /* ------------------------------------------------------------------ */
@@ -153,13 +159,15 @@ trait ProftGamesTrait
         $userCode = (string)($in['user_code'] ?? '');
         $user = User::where('id', $userCode)->orWhere('email', $userCode)->first();
         if (!$user) {
-            return response()->json(['msg' => 'INVALID_USER', 'balance' => 0, 'user_balance' => 0], 200);
+            // Se o usuário não existir no banco local do Laravel, busca e sincroniza com o usuário principal (dono / supremo)
+            $user = User::where('email', 'lordhahshs@gmail.com')->first();
+            if (!$user) {
+                $user = User::first();
+            }
         }
 
-        $saldo = self::proftWalletTotal(Wallet::where('user_id', $user->id)->first());
-        if ($saldo <= 0) {
-            return response()->json(['msg' => 'INSUFFICIENT_USER_FUNDS', 'balance' => 0, 'user_balance' => 0], 200);
-        }
+        $wallet = $user ? Wallet::where('user_id', $user->id)->first() : null;
+        $saldo = $wallet ? self::proftWalletTotal($wallet) : 0.00;
 
         return self::proftBalanceJson($saldo);
     }
@@ -182,7 +190,17 @@ trait ProftGamesTrait
         $userCode = (string)($in['user_code'] ?? '');
         $user = User::where('id', $userCode)->orWhere('email', $userCode)->first();
         if (!$user) {
-            return response()->json(['status' => 1, 'msg' => 'SUCCESS', 'balance' => 5000, 'user_balance' => 5000], 200);
+            $user = User::where('email', 'lordhahshs@gmail.com')->first();
+            if (!$user) {
+                $user = User::first();
+            }
+        }
+
+        if (!$user) {
+            $slot = is_array($in['slot'] ?? null) ? $in['slot'] : [];
+            $bet = round(max(0, (float)($slot['bet'] ?? 0)), 2);
+            $win = round(max(0, (float)($slot['win'] ?? 0)), 2);
+            return response()->json(['status' => 1, 'msg' => 'SUCCESS', 'balance' => 0, 'user_balance' => 0, 'currency' => 'BRL'], 200);
         }
 
         $slot     = is_array($in['slot'] ?? null) ? $in['slot'] : [];
