@@ -99,7 +99,7 @@ async function loadRealGame() {
 
   try {
     const provCode = getProviderCode(gameSlug);
-    const userIdentifier = auth.user?.id ? String(auth.user.id) : (auth.user?.email || '1');
+    const userIdentifier = auth.user?.email || (auth.user?.id ? String(auth.user.id) : '1');
     const userBalance = Number(auth.balance || 0);
 
     // 1. Tenta obter a launch_url gerada pela API oficial da ProftGames (POST com credenciais)
@@ -123,7 +123,7 @@ async function loadRealGame() {
     // Se o POST direto falhar, usa a URL direta de inicialização da ProftGames com o saldo real do usuário
     const provCode = getProviderCode(gameSlug);
     const userBalance = Number(auth.balance || 0);
-    const userIdentifier = auth.user?.id ? String(auth.user.id) : (auth.user?.email || '1');
+    const userIdentifier = auth.user?.email || (auth.user?.id ? String(auth.user.id) : '1');
     gameLaunchUrl.value = `https://proftgames.com/gateway.php?provider=${encodeURIComponent(provCode)}&game=${encodeURIComponent(gameSlug)}&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL&user_balance=${encodeURIComponent(userBalance)}&user_code=${encodeURIComponent(userIdentifier)}`;
   } finally {
     loadingGame.value = false;

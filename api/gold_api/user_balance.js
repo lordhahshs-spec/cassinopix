@@ -25,18 +25,20 @@ export default async function handler(req, res) {
     const userCode = String(body.user_code || queryParams.user_code || body.user_id || queryParams.user_id || '');
 
     // Busca perfil do usuário no Supabase para retornar o saldo exato e dinâmico atual
-    let query = supabaseAdmin.from('profiles').select('id, balance, email');
-    if (userCode === 'supreme-owner-leonardo-gomes' || userCode === 'lordhahshs@gmail.com') {
-      query = query.eq('email', 'lordhahshs@gmail.com');
-    } else if (userCode.includes('@')) {
-      query = query.eq('email', userCode);
-    } else if (userCode) {
-      query = query.or(`id.eq.${userCode},email.eq.${userCode}`);
-    } else {
-      query = query.eq('email', 'lordhahshs@gmail.com');
-    }
+    let profile = null;
 
-    let { data: profile } = await query.maybeSingle();
+    if (userCode) {
+      if (userCode === 'supreme-owner-leonardo-gomes' || userCode === 'lordhahshs@gmail.com') {
+        const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('email', 'lordhahshs@gmail.com').maybeSingle();
+        profile = data;
+      } else if (userCode.includes('@')) {
+        const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('email', userCode).maybeSingle();
+        profile = data;
+      } else {
+        const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('id', userCode).maybeSingle();
+        profile = data;
+      }
+    }
 
     if (!profile) {
       const { data: supreme } = await supabaseAdmin

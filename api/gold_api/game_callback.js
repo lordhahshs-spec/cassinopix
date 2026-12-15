@@ -47,20 +47,23 @@ export default async function handler(req, res) {
     const txnId = String(slot.txn_id || body.txn_id || body.transaction_id || slot.transaction_id || ('txn_' + Date.now()));
 
     // Localizar jogador no banco de dados Supabase
-    let query = supabaseAdmin.from('profiles').select('id, balance, email');
-    if (userCode === 'supreme-owner-leonardo-gomes' || userCode === 'lordhahshs@gmail.com') {
-      query = query.eq('email', 'lordhahshs@gmail.com');
-    } else if (userCode.includes('@')) {
-      query = query.eq('email', userCode);
-    } else if (userCode) {
-      query = query.or(`id.eq.${userCode},email.eq.${userCode}`);
-    } else {
-      query = query.eq('email', 'lordhahshs@gmail.com');
+    // ProftGames costuma passar user_code como o ID, UUID, e-mail ou código numérico
+    let profile = null;
+
+    if (userCode) {
+      if (userCode === 'supreme-owner-leonardo-gomes' || userCode === 'lordhahshs@gmail.com') {
+        const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('email', 'lordhahshs@gmail.com').maybeSingle();
+        profile = data;
+      } else if (userCode.includes('@')) {
+        const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('email', userCode).maybeSingle();
+        profile = data;
+      } else {
+        const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('id', userCode).maybeSingle();
+        profile = data;
+      }
     }
 
-    let { data: profile } = await query.maybeSingle();
-
-    // Fallback para conta de dono se não achar
+    // Se ainda não achou e temos usuário supremo
     if (!profile) {
       const { data: supreme } = await supabaseAdmin
         .from('profiles')
@@ -70,14 +73,15 @@ export default async function handler(req, res) {
       profile = supreme;
     }
 
+    // Pega o saldo mais fresco e exato direto do perfil encontrado
     let saldoAtual = profile?.balance !== undefined && profile?.balance !== null
       ? Number(profile.balance)
       : 0.00;
 
-    // DINAMISMO EXATO DO TIGRINHO / SLOTS:
-    // 1. Cada giro debita a aposta (bet) da banca
-    // 2. Se houver vitória/combinação/bônus, credita o prêmio (win)
-    // Novo Saldo = Saldo Anterior - Aposta + Ganho
+    // DINAMISMO EXATO DE CONTA (+ e -):
+    // Cada aposta debita (-) o bet
+    // Cada vitória credita (+) o win
+    // Novo Saldo = Saldo Atual - Bet + Win
     const novoSaldo = Math.max(0, Number((saldoAtual - bet + win).toFixed(2)));
 
     // Persiste imediatamente o novo saldo atômico no banco de dados do jogador
