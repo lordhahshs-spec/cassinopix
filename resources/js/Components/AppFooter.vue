@@ -38,7 +38,7 @@
             <li><router-link to="/casino?provider=PGSOFT" class="hover:text-[#FFC000]">Fortune Tiger</router-link></li>
             <li><router-link to="/casino?provider=PGSOFT" class="hover:text-[#FFC000]">Fortune Ox</router-link></li>
             <li><router-link to="/casino?provider=PRAGMATICGS" class="hover:text-[#FFC000]">Gates of Olympus</router-link></li>
-            <li><router-link to="/casino?provider=ORIGINAIS" class="hover:text-[#FFC000]">Mines & Crash</router-link></li>
+            <li><router-link to="/casino?provider=PRAGMATICGS" class="hover:text-[#FFC000]">Sweet Bonanza</router-link></li>
           </ul>
         </div>
 

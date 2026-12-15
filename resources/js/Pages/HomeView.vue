@@ -33,13 +33,6 @@
       >
         <span>⚡</span> <span>Pragmatic Play</span>
       </button>
-      <button
-        @click="selectedCategory = 'originais'"
-        class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
-        :class="selectedCategory === 'originais' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
-      >
-        <span>💣</span> <span>Originais GamesPix</span>
-      </button>
     </div>
 
     <!-- Search and Provider Filter Row -->
@@ -123,27 +116,6 @@
       </div>
     </section>
 
-    <!-- Originais GamesPix -->
-    <section v-if="selectedCategory === 'all' || selectedCategory === 'originais'">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2">
-          <span class="text-xl">💣</span>
-          <h3 class="text-lg font-extrabold text-white">Originais GamesPix (Mines, Crash & Roleta)</h3>
-        </div>
-        <router-link to="/casino?provider=ORIGINAIS" class="text-xs font-bold text-[#FFC000] hover:underline">
-          Ver Provedor →
-        </router-link>
-      </div>
-
-      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4">
-        <GameCard
-          v-for="game in originaisGames"
-          :key="game.id"
-          :game="game"
-        />
-      </div>
-    </section>
-
     <!-- Promo Banner Box -->
     <div class="rounded-2xl bg-gradient-to-r from-emerald-950 via-[#10291f] to-[#0c1e17] border border-emerald-500/20 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
       <div class="space-y-2 text-center md:text-left">
@@ -180,7 +152,6 @@ const searchQuery = ref('');
 
 const pgSoftProvider = { id: 1, name: 'PG Soft', code: 'PGSOFT' };
 const pragmaticProvider = { id: 2, name: 'Pragmatic Play', code: 'PRAGMATICGS' };
-const originaisProvider = { id: 3, name: 'Originais GamesPix', code: 'ORIGINAIS' };
 
 const allGames = [
   // PG Soft
@@ -202,14 +173,6 @@ const allGames = [
   { id: 14, provider_id: 2, game_name: 'Big Bass Bonanza', game_code: 'vs10bbbonanza', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs10bbbonanza.png', is_featured: 0, provider: pragmaticProvider },
   { id: 15, provider_id: 2, game_name: 'The Dog House', game_code: 'vs20doghouse', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs20doghouse.png', is_featured: 0, provider: pragmaticProvider },
   { id: 16, provider_id: 2, game_name: 'Starlight Princess', game_code: 'vs20starlight', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs20starlight.png', is_featured: 0, provider: pragmaticProvider },
-
-  // Originais
-  { id: 17, provider_id: 3, game_name: 'Mines', game_code: 'mg-mines', cover: '/storage/ProftGames/ORIGINAIS_mg-mines.png', is_featured: 1, provider: originaisProvider },
-  { id: 18, provider_id: 3, game_name: 'Crash', game_code: 'mg-crash', cover: '/storage/ProftGames/ORIGINAIS_mg-crash.png', is_featured: 1, provider: originaisProvider },
-  { id: 19, provider_id: 3, game_name: 'Double', game_code: 'mg-double', cover: '/storage/ProftGames/ORIGINAIS_mg-double.png', is_featured: 0, provider: originaisProvider },
-  { id: 20, provider_id: 3, game_name: 'Plinko', game_code: 'mg-plinko', cover: '/storage/ProftGames/ORIGINAIS_mg-plinko.png', is_featured: 0, provider: originaisProvider },
-  { id: 21, provider_id: 3, game_name: 'Dice', game_code: 'mg-dice', cover: '/storage/ProftGames/ORIGINAIS_mg-dice.png', is_featured: 0, provider: originaisProvider },
-  { id: 22, provider_id: 3, game_name: 'Roulette', game_code: 'mg-roulette', cover: '/storage/ProftGames/ORIGINAIS_mg-roulette.png', is_featured: 0, provider: originaisProvider },
 ];
 
 const filteredGames = computed(() => {
@@ -224,5 +187,4 @@ const filteredGames = computed(() => {
 const featuredGames = computed(() => filteredGames.value.filter((g) => g.is_featured === 1));
 const pgGames = computed(() => filteredGames.value.filter((g) => g.provider_id === 1));
 const pragmaticGames = computed(() => filteredGames.value.filter((g) => g.provider_id === 2));
-const originaisGames = computed(() => filteredGames.value.filter((g) => g.provider_id === 3));
 </script>

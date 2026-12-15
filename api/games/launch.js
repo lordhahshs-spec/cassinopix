@@ -14,7 +14,7 @@ export default async function handler(req, res) {
 
   const gameCode = body.game_code || query.game_code || query.id || 'fortune-tiger';
   const providerCode = body.provider_code || query.provider_code || (
-    gameCode.startsWith('vs') ? 'PRAGMATICGS' : (gameCode.startsWith('mg-') ? 'ORIGINAIS' : 'PG10GAMES')
+    gameCode.startsWith('vs') ? 'PRAGMATICGS' : 'PG10GAMES'
   );
   const userCode = String(body.user_code || query.user_code || '1');
 

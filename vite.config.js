@@ -52,16 +52,7 @@ const pragmaticGames = [
     { id: 16, provider_id: 2, game_name: 'Starlight Princess', game_code: 'vs20starlight', cover: 'ProftGames/PRAGMATIC_PLAY_vs20starlight.png', distribution: 'proftgames', status: 1, views: 6700, is_featured: 0, show_home: 1, provider: pragmaticProvider },
 ];
 
-const originaisGames = [
-    { id: 17, provider_id: 3, game_name: 'Mines', game_code: 'mg-mines', cover: 'ProftGames/ORIGINAIS_mg-mines.png', distribution: 'proftgames', status: 1, views: 9100, is_featured: 1, show_home: 1, provider: originaisProvider },
-    { id: 18, provider_id: 3, game_name: 'Crash', game_code: 'mg-crash', cover: 'ProftGames/ORIGINAIS_mg-crash.png', distribution: 'proftgames', status: 1, views: 8400, is_featured: 1, show_home: 1, provider: originaisProvider },
-    { id: 19, provider_id: 3, game_name: 'Double', game_code: 'mg-double', cover: 'ProftGames/ORIGINAIS_mg-double.png', distribution: 'proftgames', status: 1, views: 7600, is_featured: 0, show_home: 1, provider: originaisProvider },
-    { id: 20, provider_id: 3, game_name: 'Plinko', game_code: 'mg-plinko', cover: 'ProftGames/ORIGINAIS_mg-plinko.png', distribution: 'proftgames', status: 1, views: 7200, is_featured: 0, show_home: 1, provider: originaisProvider },
-    { id: 21, provider_id: 3, game_name: 'Dice', game_code: 'mg-dice', cover: 'ProftGames/ORIGINAIS_mg-dice.png', distribution: 'proftgames', status: 1, views: 6500, is_featured: 0, show_home: 1, provider: originaisProvider },
-    { id: 22, provider_id: 3, game_name: 'Roulette', game_code: 'mg-roulette', cover: 'ProftGames/ORIGINAIS_mg-roulette.png', distribution: 'proftgames', status: 1, views: 6200, is_featured: 0, show_home: 1, provider: originaisProvider },
-];
-
-const allGamesList = [...pgSoftGames, ...pragmaticGames, ...originaisGames];
+const allGamesList = [...pgSoftGames, ...pragmaticGames];
 
 function previewSpaPlugin() {
     return {
@@ -106,7 +97,6 @@ function previewSpaPlugin() {
                                 { id: 1, name: 'Fortune Tiger', slug: 'fortune-tiger', image: 'ProftGames/PGSOFT_fortune-tiger.avif' },
                                 { id: 2, name: 'Slots PG Soft', slug: 'slots', image: 'ProftGames/PGSOFT_fortune-ox.avif' },
                                 { id: 3, name: 'Pragmatic Play', slug: 'pragmatic', image: 'ProftGames/PRAGMATIC_PLAY_vs20olympgate.png' },
-                                { id: 4, name: 'Originais', slug: 'originais', image: 'ProftGames/ORIGINAIS_mg-mines.png' },
                             ]
                         }));
                     }
@@ -119,7 +109,6 @@ function previewSpaPlugin() {
                             providers: [
                                 { ...pgSoftProvider, games: pgSoftGames },
                                 { ...pragmaticProvider, games: pragmaticGames },
-                                { ...originaisProvider, games: originaisGames },
                             ]
                         }));
                     }

@@ -6,7 +6,7 @@
         <h2 class="text-2xl font-black text-white flex items-center gap-2">
           <span>🎰</span> Lobby de Jogos
         </h2>
-        <p class="text-xs text-gray-400 mt-1">Explore todos os slots, roletas, crash games e originais do GamesPix.</p>
+        <p class="text-xs text-gray-400 mt-1">Explore todos os slots e provedores oficiais da GamesPix.</p>
       </div>
 
       <!-- Search & Filters -->
@@ -45,13 +45,6 @@
         :class="selectedProvider === 'PRAGMATICGS' ? 'bg-[#FFC000] text-black shadow' : 'bg-[#1c1e24] text-gray-300 hover:text-white'"
       >
         Pragmatic Play (6)
-      </button>
-      <button
-        @click="selectedProvider = 'ORIGINAIS'"
-        class="px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition"
-        :class="selectedProvider === 'ORIGINAIS' ? 'bg-[#FFC000] text-black shadow' : 'bg-[#1c1e24] text-gray-300 hover:text-white'"
-      >
-        Originais (6)
       </button>
     </div>
 
@@ -107,6 +100,11 @@ async function loadGamesFromSupabase() {
 const filteredGames = computed(() => {
   return games.value.filter((g) => {
     const providerCode = g.provider?.code || g.provider_code;
+    // Ignorar jogos originais
+    if (providerCode === 'ORIGINAIS' || g.provider_id === 3 || (g.game_code && g.game_code.startsWith('mg-'))) {
+      return false;
+    }
+
     const matchProvider =
       selectedProvider.value === 'ALL' ||
       providerCode === selectedProvider.value;

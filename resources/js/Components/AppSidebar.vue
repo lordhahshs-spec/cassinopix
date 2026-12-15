@@ -101,15 +101,6 @@
             <span class="flex items-center gap-2"><span>⚡</span> Pragmatic Play</span>
             <span class="text-xs bg-[#1f2229] px-2 py-0.5 rounded-md text-[#FFC000]">6</span>
           </router-link>
-
-          <router-link
-            to="/casino?provider=ORIGINAIS"
-            @click="$emit('close')"
-            class="flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-[#1a1c22] transition"
-          >
-            <span class="flex items-center gap-2"><span>💣</span> Originais GamesPix</span>
-            <span class="text-xs bg-[#1f2229] px-2 py-0.5 rounded-md text-[#FFC000]">6</span>
-          </router-link>
         </div>
 
         <!-- PIX Deposit Promo Card -->

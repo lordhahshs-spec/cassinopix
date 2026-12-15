@@ -1,6 +1,6 @@
 <template>
   <!-- Pure Fullscreen Game Container - 100% Viewport, Zero Platform Clutter -->
-  <div class="fixed inset-0 w-screen h-screen z-[9999] bg-black overflow-hidden flex items-center justify-center select-none touch-manipulation">
+  <div class="fixed inset-0 w-screen h-screen z-[9999] bg-black overflow-hidden flex items-center justify-center">
     
     <!-- Floating Minimal Back Bubble (Discreto, no topo esquerdo, para permitir sair do jogo sem atrapalhar a interface) -->
     <button
@@ -15,11 +15,14 @@
     <div class="relative w-full h-full flex items-center justify-center overflow-hidden">
       <iframe
         v-if="gameLaunchUrl"
+        ref="gameIframeRef"
         :src="gameLaunchUrl"
         class="w-full h-full border-0 absolute inset-0 z-20 bg-black"
         allowfullscreen="true"
         allow="autoplay; fullscreen; screen-wake-lock; clipboard-write; orientation-lock"
-        style="width: 100vw; height: 100vh; max-width: 100%; max-height: 100%; object-fit: contain;"
+        style="width: 100vw; height: 100vh; max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: auto; touch-action: auto;"
+        tabindex="0"
+        @load="onIframeLoaded"
       ></iframe>
 
       <!-- Minimal Loading Indicator -->
@@ -66,14 +69,20 @@ const gameSlug = route.params.slug || 'fortune-tiger';
 const gameLaunchUrl = ref('');
 const loadingGame = ref(false);
 const errorMessage = ref('');
+const gameIframeRef = ref(null);
+
+function onIframeLoaded() {
+  if (gameIframeRef.value) {
+    try {
+      gameIframeRef.value.focus();
+    } catch (e) {}
+  }
+}
 
 function getProviderCode(slug) {
   const s = String(slug).toLowerCase();
   if (s.startsWith('vs') || s.includes('pragmatic')) {
     return 'PRAGMATICGS';
-  }
-  if (s.startsWith('mg-') || s.includes('originais')) {
-    return 'ORIGINAIS';
   }
   return 'PG10GAMES';
 }
