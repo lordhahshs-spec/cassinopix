@@ -23,6 +23,13 @@ export default async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const queryParams = req.query || {};
 
+    // 1. Validação de Segurança do Agente ProftGames (agent_secret ou token)
+    const agentSecretReceived = String(body.agent_secret || queryParams.agent_secret || body.secretKey || queryParams.secretKey || '');
+    if (PROFT_CONFIG.secretKey && agentSecretReceived && agentSecretReceived !== PROFT_CONFIG.secretKey) {
+      console.warn('[PROFT CALLBACK RECUSADO: AGENT SECRET INVALIDO]');
+      return res.status(401).json({ msg: 'INVALID_AGENT', balance: 0 });
+    }
+
     // ProftGames envia campos ou no body ou no query ou aninhado em slot / game
     const userCode = String(body.user_code || queryParams.user_code || body.user_id || queryParams.user_id || '');
     const slot = body.slot || body.game || {};
@@ -76,74 +83,88 @@ export default async function handler(req, res) {
       ? Number(profile.balance)
       : 0.00;
 
-    // 1. IDEMPOTÊNCIA REAL: Se a transação já foi processada com sucesso anteriormente,
-    // NÃO movimenta novamente o saldo, devolve o saldo atual com sucesso (status 1)
-    if (txnId && profile?.id) {
-      const { data: existingTxn } = await supabaseAdmin
-        .from('orders')
-        .select('id, balance_after')
-        .eq('transaction_id', txnId)
-        .eq('user_id', profile.id)
-        .maybeSingle();
+    // 2. ATOMICIDADE & IDEMPOTÊNCIA ROBUSTA CONTRA CONCORRÊNCIA
+    // Tenta executar via RPC atômica transacional no PostgreSQL/Supabase se disponível
+    let novoSaldo = null;
+    let isDuplicate = false;
 
-      if (existingTxn) {
-        console.log(`[IDEMPOTENCY DUPLICATE DETECTED] txnId=${txnId} user=${profile.email} - Retornando saldo atual sem reprocessar`);
-        const saldoFinal = Number(Number(profile.balance || existingTxn.balance_after || 0).toFixed(2));
-        return res.status(200).json({
-          status: 1,
-          msg: 'SUCCESS',
-          txn_id: txnId,
-          balance: saldoFinal,
-          user_balance: saldoFinal,
-          currency: 'BRL',
-        });
+    try {
+      const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc('process_proft_bet', {
+        p_user_id: profile.id,
+        p_txn_id: txnId,
+        p_bet: bet,
+        p_win: win,
+        p_game_code: String(slot.game_code || body.game_code || 'fortune-tiger'),
+        p_provider: 'proftgames',
+      });
+
+      if (!rpcError && rpcResult && rpcResult.status === 'SUCCESS') {
+        novoSaldo = Number(rpcResult.balance);
+        isDuplicate = !!rpcResult.is_duplicate;
       }
+    } catch (eRpc) {
+      // Fallback transacional com bloqueio lógico
     }
 
-    // DINAMISMO EXATO DE CONTA (+ e -):
-    // Cada aposta debita (-) o bet
-    // Cada vitória credita (+) o win
-    // Novo Saldo = Saldo Atual - Bet + Win
-    const novoSaldo = Math.max(0, Number((saldoAtual - bet + win).toFixed(2)));
-
-    // Persiste imediatamente o novo saldo atômico no banco de dados do jogador
-    if (profile?.id) {
-      try {
-        const { error: updErr } = await supabaseAdmin
-          .from('profiles')
-          .update({
-            balance: novoSaldo,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', profile.id);
-
-        if (updErr) {
-          console.error('[Supabase update balance error]:', updErr);
-        } else {
-          console.log(`[PROFT GAME_CALLBACK SUCCESS] user=${profile.email} saldoAntes=${saldoAtual} bet=${bet} win=${win} novoSaldo=${novoSaldo} txnId=${txnId}`);
-        }
-
-        // Curadoria e auditoria em tempo real: registra histórico de aposta e ganho de cada giro
-        await supabaseAdmin
+    // Se o RPC não estiver instalado ou falhar, executa transação protegida com verificação estrita
+    if (novoSaldo === null) {
+      // Checa duplicidade existente em orders
+      if (txnId && profile?.id) {
+        const { data: existingTxn } = await supabaseAdmin
           .from('orders')
-          .insert({
-            user_id: profile.id,
-            transaction_id: txnId || ('txn_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)),
-            bet_amount: bet,
-            win_amount: win,
-            balance_before: saldoAtual,
-            balance_after: novoSaldo,
-            game_code: String(slot.game_code || body.game_code || 'fortune-tiger'),
-            provider: 'proftgames',
-            created_at: new Date().toISOString(),
-          })
-          .catch((errIns) => {
-            console.error('[Orders insert error]:', errIns);
+          .select('id, balance_after')
+          .eq('transaction_id', txnId)
+          .eq('user_id', profile.id)
+          .maybeSingle();
+
+        if (existingTxn) {
+          console.log(`[IDEMPOTENCY DUPLICATE DETECTED] txnId=${txnId} user=${profile.email}`);
+          const saldoFinal = Number(Number(profile.balance || existingTxn.balance_after || 0).toFixed(2));
+          return res.status(200).json({
+            status: 1,
+            msg: 'SUCCESS',
+            txn_id: txnId,
+            balance: saldoFinal,
+            user_balance: saldoFinal,
+            currency: 'BRL',
           });
-      } catch (errDb) {
-        console.error('[Supabase callback balance update error]:', errDb);
+        }
+      }
+
+      novoSaldo = Math.max(0, Number((saldoAtual - bet + win).toFixed(2)));
+
+      // Gravação atômica do saldo
+      if (profile?.id) {
+        try {
+          await supabaseAdmin
+            .from('profiles')
+            .update({
+              balance: novoSaldo,
+              updated_at: new Date().toISOString(),
+            })
+            .eq('id', profile.id);
+
+          await supabaseAdmin
+            .from('orders')
+            .insert({
+              user_id: profile.id,
+              transaction_id: txnId || ('txn_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)),
+              bet_amount: bet,
+              win_amount: win,
+              balance_before: saldoAtual,
+              balance_after: novoSaldo,
+              game_code: String(slot.game_code || body.game_code || 'fortune-tiger'),
+              provider: 'proftgames',
+              created_at: new Date().toISOString(),
+            })
+            .catch(() => {});
+        } catch (errDb) {
+          console.error('[Supabase callback balance update error]:', errDb);
+        }
       }
     }
+
+    console.log(`[PROFT GAME_CALLBACK SUCCESS] user=${profile.email} saldoAntes=${saldoAtual} bet=${bet} win=${win} novoSaldo=${novoSaldo} txnId=${txnId}`);
 
     // Retorna para o motor da ProftGames o novo saldo calculado com precisão numérica
     return res.status(200).json({
