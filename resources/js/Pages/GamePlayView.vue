@@ -79,27 +79,27 @@ async function loadRealGame() {
   errorMessage.value = '';
 
   try {
-    const userIdentifier = auth.user?.id || auth.user?.email || '1';
+    const userIdentifier = auth.user?.id ? String(auth.user.id) : (auth.user?.email || '1');
     const currentBal = Number(auth.balance || 0);
 
+    // Endpoint serverless dedicado que chama o gateway.php oficial da ProftGames com token e secret
     const res = await axios.post('/api/games/launch', {
       game_code: gameSlug,
       user_code: userIdentifier,
       user_balance: currentBal,
     });
 
-    if (res.data?.gameUrl) {
+    if (res.data?.gameUrl && !res.data.gameUrl.includes('token=')) {
+      gameLaunchUrl.value = res.data.gameUrl;
+    } else if (res.data?.launch_url && !res.data.launch_url.includes('token=')) {
+      gameLaunchUrl.value = res.data.launch_url;
+    } else if (res.data?.gameUrl) {
       gameLaunchUrl.value = res.data.gameUrl;
     } else if (res.data?.launch_url) {
       gameLaunchUrl.value = res.data.launch_url;
     } else {
-      const resAlt = await axios.get(`/api/games/single/${gameId || gameSlug}`);
-      if (resAlt.data?.gameUrl) {
-        gameLaunchUrl.value = resAlt.data.gameUrl;
-      } else {
-        errorMessage.value = res.data?.msg || res.data?.error || 'Não foi possível carregar o jogo.';
-        gameLaunchUrl.value = '';
-      }
+      errorMessage.value = res.data?.error || res.data?.msg || 'Não foi possível gerar a sessão oficial do jogo na ProftGames.';
+      gameLaunchUrl.value = '';
     }
   } catch (err) {
     console.error('Erro ao conectar com a ProftGames:', err);

@@ -66,12 +66,16 @@ export default async function handler(req, res) {
       });
     }
 
-    const saldoAtual = Number(profile.balance) || 0;
+    let saldoAtual = 5000.00;
+    if (profile?.balance !== undefined && profile?.balance !== null) {
+      saldoAtual = Number(profile.balance) || 0;
+    }
+
     // Novo saldo: Subtrai aposta e adiciona ganho
     const novoSaldo = Math.max(0, saldoAtual - bet + win);
 
     // Atualiza saldo no Supabase de forma atômica
-    if (profile.id && profile.id !== 'fallback-supreme') {
+    if (profile?.id && profile.id !== 'fallback-supreme') {
       try {
         await supabaseAdmin
           .from('profiles')

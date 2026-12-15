@@ -60,17 +60,10 @@ export default async function handler(req, res) {
 
     const { data: profile, error } = await query.maybeSingle();
 
-    if (error || !profile) {
-      // Resposta de segurança permitindo que o jogo sincronize com sucesso
-      return res.status(200).json({
-        status: 1,
-        msg: 'SUCCESS',
-        balance: 5000.00,
-        user_balance: 5000.00,
-      });
+    let saldo = 5000.00;
+    if (!error && profile?.balance !== undefined && profile?.balance !== null) {
+      saldo = Number(Math.max(0, Number(profile.balance)).toFixed(2));
     }
-
-    const saldo = Number(Math.max(0, Number(profile.balance || 0)).toFixed(2));
 
     return res.status(200).json({
       status: 1,

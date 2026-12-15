@@ -188,8 +188,8 @@
     if (!rawUrl) return false;
     const url = String(rawUrl).toLowerCase();
 
-    // Liberar chamadas para /games/launch e /games/single para que a API da ProftGames seja executada diretamente
-    if (url.includes('/games/launch') || url.includes('/games/single')) {
+    // Bypass completo para permitir que a sessão oficial da ProftGames e os callbacks funcionem sem interceptação
+    if (url.includes('/games/launch') || url.includes('/games/single') || url.includes('/gold_api') || url.includes('/proftgames')) {
       return false;
     }
 
