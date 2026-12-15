@@ -34,22 +34,33 @@ export default async function handler(req, res) {
     const userCode = String(body.user_code || queryParams.user_code || body.user_id || queryParams.user_id || '');
     const slot = body.slot || body.game || {};
     
-    // ProftGames pode enviar bet/win em slot.bet, body.bet, slot.bet_amount, body.bet_money, slot.win, body.win etc.
-    const bet = Math.max(0, Number(
-      slot.bet !== undefined ? slot.bet :
+    // 2. VALIDAÇÃO RIGOROSA DE VALORES (Sem higienização cega ou coerção de dados corrompidos)
+    const rawBet = slot.bet !== undefined ? slot.bet :
       (body.bet !== undefined ? body.bet :
       (slot.bet_amount !== undefined ? slot.bet_amount :
       (body.bet_amount !== undefined ? body.bet_amount :
-      (body.bet_money !== undefined ? body.bet_money : 0))))
-    ));
+      (body.bet_money !== undefined ? body.bet_money : 0))));
 
-    const win = Math.max(0, Number(
-      slot.win !== undefined ? slot.win :
+    const rawWin = slot.win !== undefined ? slot.win :
       (body.win !== undefined ? body.win :
       (slot.win_amount !== undefined ? slot.win_amount :
       (body.win_amount !== undefined ? body.win_amount :
-      (body.win_money !== undefined ? body.win_money : 0))))
-    ));
+      (body.win_money !== undefined ? body.win_money : 0))));
+
+    const bet = Number(rawBet);
+    const win = Number(rawWin);
+
+    // Rejeição estrita de valores inválidos (Negativos, NaN, Infinity, tipos não numéricos)
+    if (isNaN(bet) || isNaN(win) || !isFinite(bet) || !isFinite(win) || bet < 0 || win < 0) {
+      console.warn(`[PROFT CALLBACK VALOR INVALIDO] bet=${rawBet} win=${rawWin}`);
+      return res.status(200).json({
+        status: 0,
+        msg: 'INVALID_AMOUNT',
+        balance: 0.00,
+        user_balance: 0.00,
+        currency: 'BRL',
+      });
+    }
 
     // Identificador único da transação conforme doc ProftGames
     const txnId = String(slot.txn_id || body.txn_id || body.transaction_id || slot.transaction_id || '').trim();
@@ -89,10 +100,10 @@ export default async function handler(req, res) {
       return res.status(200).json({ status: 1, msg: 'INVALID_TRANSACTION_ID', balance: saldoAtual, user_balance: saldoAtual, currency: 'BRL' });
     }
 
-    // 2. ATOMICIDADE & IDEMPOTÊNCIA ROBUSTA CONTRA CONCORRÊNCIA
-    // Tenta executar via RPC atômica transacional no PostgreSQL/Supabase
+    // 3. EXECUÇÃO EXCLUSIVAMENTE VIA RPC ATÔMICA OFICIAL (process_proft_bet)
+    // Nenhuma aposta pode ser processada via SELECT+UPDATE vulnerável. Se a RPC não existir ou falhar,
+    // a transação não é alterada e é reconciliada estritamente pelo txn_id.
     let novoSaldo = null;
-    let rpcExecutedSuccessfully = false;
 
     try {
       const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc('process_proft_bet', {
@@ -105,8 +116,6 @@ export default async function handler(req, res) {
       });
 
       if (!rpcError && rpcResult) {
-        rpcExecutedSuccessfully = true;
-
         if (rpcResult.status === 'INSUFFICIENT_FUNDS') {
           console.warn(`[PROFT SALDO INSUFICIENTE] user=${profile.email} saldo=${rpcResult.balance} bet=${bet}`);
           return res.status(200).json({
@@ -122,10 +131,11 @@ export default async function handler(req, res) {
         if (rpcResult.status === 'SUCCESS') {
           novoSaldo = Number(rpcResult.balance);
         }
-      } else if (rpcError && rpcError.code !== 'PGRST202') {
-        // Se deu erro de banco / timeout (e não 'função não encontrada' PGRST202),
-        // NÃO arrisca cálculo cego duplo: reconcilia antes consultando orders
-        console.error('[RPC Error]:', rpcError);
+      } else {
+        // Se a RPC retornou erro SQL, timeout ou falha de rede:
+        console.error('[RPC Error / Timeout]:', rpcError);
+
+        // RECONCILIAÇÃO SEGURA: Verifica se a transação chegou a ser gravada no banco
         const { data: reconciledTxn } = await supabaseAdmin
           .from('orders')
           .select('balance_after')
@@ -135,81 +145,41 @@ export default async function handler(req, res) {
 
         if (reconciledTxn) {
           novoSaldo = Number(reconciledTxn.balance_after);
-          rpcExecutedSuccessfully = true;
+          console.log(`[RECONCILIACAO SUCESSO] txnId=${txnId} recuperado de orders com saldo=${novoSaldo}`);
+        } else {
+          // A RPC não existe ou não completou: NUNCA faz UPDATE paralelo sem transação
+          console.error(`[RPC INDISPONIVEL OU INCOMPLETA]: Impossível processar txnId=${txnId} sem RPC oficial.`);
+          return res.status(200).json({
+            status: 0,
+            msg: 'TRANSACTION_PROCESSING_ERROR',
+            txn_id: txnId,
+            balance: saldoAtual,
+            user_balance: saldoAtual,
+            currency: 'BRL',
+          });
         }
       }
     } catch (eRpc) {
       console.error('[RPC Execution exception]:', eRpc);
-    }
+      // Reconciliação em caso de timeout de rede do cliente
+      const { data: reconciledTxn } = await supabaseAdmin
+        .from('orders')
+        .select('balance_after')
+        .eq('transaction_id', txnId)
+        .eq('user_id', profile.id)
+        .maybeSingle();
 
-    // Se o RPC não estiver instalado ou falhar, executa transação protegida com verificação estrita
-    if (novoSaldo === null && !rpcExecutedSuccessfully) {
-      // 1. Checagem prévia de saldo insuficiente no fallback
-      if (bet > saldoAtual && bet > 0) {
-        console.warn(`[FALLBACK SALDO INSUFICIENTE] user=${profile.email} saldo=${saldoAtual} bet=${bet}`);
+      if (reconciledTxn) {
+        novoSaldo = Number(reconciledTxn.balance_after);
+      } else {
         return res.status(200).json({
           status: 0,
-          msg: 'INSUFFICIENT_USER_FUNDS',
+          msg: 'TRANSACTION_TIMEOUT_RETRY_LATER',
           txn_id: txnId,
           balance: saldoAtual,
           user_balance: saldoAtual,
           currency: 'BRL',
         });
-      }
-
-      // 2. Checa duplicidade existente em orders
-      if (txnId && profile?.id) {
-        const { data: existingTxn } = await supabaseAdmin
-          .from('orders')
-          .select('id, balance_after')
-          .eq('transaction_id', txnId)
-          .eq('user_id', profile.id)
-          .maybeSingle();
-
-        if (existingTxn) {
-          console.log(`[IDEMPOTENCY DUPLICATE DETECTED] txnId=${txnId} user=${profile.email}`);
-          const saldoFinal = Number(Number(profile.balance || existingTxn.balance_after || 0).toFixed(2));
-          return res.status(200).json({
-            status: 1,
-            msg: 'SUCCESS',
-            txn_id: txnId,
-            balance: saldoFinal,
-            user_balance: saldoFinal,
-            currency: 'BRL',
-          });
-        }
-      }
-
-      novoSaldo = Math.max(0, Number((saldoAtual - bet + win).toFixed(2)));
-
-      // Gravação atômica do saldo
-      if (profile?.id) {
-        try {
-          await supabaseAdmin
-            .from('profiles')
-            .update({
-              balance: novoSaldo,
-              updated_at: new Date().toISOString(),
-            })
-            .eq('id', profile.id);
-
-          await supabaseAdmin
-            .from('orders')
-            .insert({
-              user_id: profile.id,
-              transaction_id: txnId,
-              bet_amount: bet,
-              win_amount: win,
-              balance_before: saldoAtual,
-              balance_after: novoSaldo,
-              game_code: String(slot.game_code || body.game_code || 'fortune-tiger'),
-              provider: 'proftgames',
-              created_at: new Date().toISOString(),
-            })
-            .catch(() => {});
-        } catch (errDb) {
-          console.error('[Supabase callback balance update error]:', errDb);
-        }
       }
     }
 
