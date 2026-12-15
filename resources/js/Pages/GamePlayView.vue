@@ -54,6 +54,7 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
+import axios from 'axios';
 import { useAuthStore } from '../Stores/auth';
 
 const route = useRoute();
@@ -89,15 +90,31 @@ async function loadRealGame() {
 
   try {
     const provCode = getProviderCode(gameSlug);
+    const userIdentifier = auth.user?.id ? String(auth.user.id) : (auth.user?.email || '1');
     const userBalance = Number(auth.balance) > 0 ? Number(auth.balance) : 100;
 
-    // Inicialização direta oficial de gateway da ProftGames suportando PG Soft, Pragmatic Play e Originais
-    const launchUrl = `https://proftgames.com/gateway.php?provider=${encodeURIComponent(provCode)}&game=${encodeURIComponent(gameSlug)}&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL&user_balance=${encodeURIComponent(userBalance)}`;
+    // 1. Tenta obter a launch_url gerada pela API oficial da ProftGames (POST com credenciais)
+    const res = await axios.post('/api/games/launch', {
+      game_code: gameSlug,
+      provider_code: provCode,
+      user_code: userIdentifier,
+      user_balance: userBalance,
+    });
 
-    gameLaunchUrl.value = launchUrl;
+    if (res.data?.gameUrl) {
+      gameLaunchUrl.value = res.data.gameUrl;
+    } else if (res.data?.launch_url) {
+      gameLaunchUrl.value = res.data.launch_url;
+    } else {
+      // 2. Fallback caso a API retorne objeto sem url
+      throw new Error(res.data?.error || 'URL da sessão não retornada');
+    }
   } catch (err) {
-    console.error('Erro ao conectar com a ProftGames:', err);
-    errorMessage.value = 'Erro ao carregar sessão.';
+    console.warn('Tentando fallback direto de inicialização:', err);
+    // Se o POST direto falhar, usa a URL direta de inicialização da ProftGames
+    const provCode = getProviderCode(gameSlug);
+    const userBalance = Number(auth.balance) > 0 ? Number(auth.balance) : 100;
+    gameLaunchUrl.value = `https://proftgames.com/gateway.php?provider=${encodeURIComponent(provCode)}&game=${encodeURIComponent(gameSlug)}&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL&user_balance=${encodeURIComponent(userBalance)}`;
   } finally {
     loadingGame.value = false;
   }

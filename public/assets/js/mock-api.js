@@ -98,17 +98,6 @@
       return { status: 200, data: { categories: mockCategories } };
     }
 
-    if (url.includes('/games/launch')) {
-      // Mock para games/launch caso chamado
-      return {
-        status: 200,
-        data: {
-          status: true,
-          gameUrl: 'https://proftgames.com/gateway.php?provider=PG10GAMES&game=fortune-tiger&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL&user_balance=100'
-        }
-      };
-    }
-
     if (url.includes('/games/single/')) {
       const parts = url.split('/');
       const slugOrId = parts[parts.length - 1];
@@ -198,6 +187,11 @@
   function shouldMock(rawUrl) {
     if (!rawUrl) return false;
     const url = String(rawUrl).toLowerCase();
+
+    // Bypass total para permitir que requisições ao /games/launch alcancem a API serverless
+    if (url.includes('/games/launch')) {
+      return false;
+    }
 
     // Callbacks do provedor e launch devem usar API real quando disponível
     if (url.includes('/gold_api') || url.includes('/proftgames')) {

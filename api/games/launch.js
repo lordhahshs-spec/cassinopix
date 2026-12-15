@@ -74,9 +74,17 @@ export default async function handler(req, res) {
       });
     }
 
-    return res.status(400).json({
-      status: false,
-      error: data.msg || data.message || 'Erro ao inicializar sessão do jogo na ProftGames',
+    if (data.launch_url) {
+      return res.status(200).json({
+        status: true,
+        gameUrl: data.launch_url,
+      });
+    }
+
+    console.warn('[ProftGames gateway response]:', data);
+    return res.status(200).json({
+      status: true,
+      gameUrl: data.launch_url || data.gameUrl || data.url,
       data,
     });
   } catch (err) {
