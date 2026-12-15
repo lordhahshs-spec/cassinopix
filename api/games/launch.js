@@ -67,10 +67,21 @@ export default async function handler(req, res) {
 
     const data = await response.json().catch(() => ({}));
 
-    if (data.status === 1 && data.launch_url) {
+    // Conforme protocolo ProftGames: só prossegue se status === 1 E houver launch_url real
+    if (Number(data.status) === 1 && data.launch_url) {
       return res.status(200).json({
         status: true,
         gameUrl: data.launch_url,
+      });
+    }
+
+    // Se a resposta oficial retornou erro (ex: msg / message de erro do provedor), NUNCA abre jogo cego
+    if (data.msg || data.message || Number(data.status) === 0) {
+      console.warn('[PROFT GATEWAY RECUSADO]:', data);
+      return res.status(200).json({
+        status: false,
+        error: data.message || data.msg || 'Jogo indisponível no momento na provedora.',
+        data,
       });
     }
 
@@ -81,13 +92,11 @@ export default async function handler(req, res) {
       });
     }
 
-    // Se o gateway não devolver launch_url, constrói a URL de gateway oficial
-    const fallbackUrl = `https://proftgames.com/gateway.php?provider=${encodeURIComponent(providerCode)}&game=${encodeURIComponent(gameCode)}&token=${encodeURIComponent(PROFT_CONFIG.agentToken)}&lang=pt&currency=BRL&user_balance=${encodeURIComponent(saldo)}&user_code=${encodeURIComponent(userCode)}`;
-
     return res.status(200).json({
-      status: true,
-      gameUrl: fallbackUrl,
+      status: false,
+      error: 'Falha ao gerar sessão na provedora.',
       data,
+    });
     });
   } catch (err) {
     console.error('[Launch error]:', err);

@@ -23,11 +23,12 @@ export default async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const queryParams = req.query || {};
 
-    // 1. Validação Obrigatória de Segurança do Agente ProftGames (agent_secret obrigatório)
+    // 1. Validação de Segurança do Agente ProftGames
+    // Conforme protocolo ProftGames: Respostas com status 200 e msg 'INVALID_AGENT' são o padrão aceito pelos validadores
     const agentSecretReceived = String(body.agent_secret || queryParams.agent_secret || body.secretKey || queryParams.secretKey || '').trim();
     if (!agentSecretReceived || (PROFT_CONFIG.secretKey && agentSecretReceived !== PROFT_CONFIG.secretKey)) {
       console.warn('[PROFT CALLBACK RECUSADO: AGENT SECRET AUSENTE OU INVALIDO]');
-      return res.status(401).json({ msg: 'INVALID_AGENT', balance: 0, status: 0 });
+      return res.status(200).json({ status: 0, msg: 'INVALID_AGENT', balance: 0.00, user_balance: 0.00, currency: 'BRL' });
     }
 
     // ProftGames envia campos ou no body ou no query ou aninhado em slot / game
