@@ -68,14 +68,20 @@ BEGIN
 
     v_saldo_atual := COALESCE(v_profile.balance, 0.00);
 
-    -- 3. Proteção contra saldo negativo
+    -- 3. Verificação estrita de saldo insuficiente para bet
+    -- Quando o valor apostado for superior ao saldo atual disponível do jogador,
+    -- NÃO movimenta a carteira, NÃO registra a ordem como concluída e retorna INSUFFICIENT_FUNDS
     IF p_bet > v_saldo_atual AND p_bet > 0 THEN
-        -- Saldo insuficiente para o débito
-        v_novo_saldo := v_saldo_atual;
-    ELSE
-        -- 4. Cálculo Atômico: Novo Saldo = Saldo Atual - Bet + Win
-        v_novo_saldo := GREATEST(0.00, ROUND(v_saldo_atual - p_bet + p_win, 2));
+        RETURN jsonb_build_object(
+            'status', 'INSUFFICIENT_FUNDS',
+            'msg', 'INSUFFICIENT_USER_FUNDS',
+            'is_duplicate', false,
+            'balance', v_saldo_atual
+        );
     END IF;
+
+    -- 4. Cálculo Atômico: Novo Saldo = Saldo Atual - Bet + Win
+    v_novo_saldo := GREATEST(0.00, ROUND(v_saldo_atual - p_bet + p_win, 2));
 
     -- 5. Atualiza o saldo do perfil
     UPDATE profiles
@@ -125,3 +131,10 @@ EXCEPTION
         );
 END;
 $$;
+
+-- Restrição de permissões de execução (Apenas Service Role / Superuser tem acesso)
+REVOKE ALL ON FUNCTION process_proft_bet(TEXT, TEXT, NUMERIC, NUMERIC, TEXT, TEXT) FROM PUBLIC;
+REVOKE ALL ON FUNCTION process_proft_bet(TEXT, TEXT, NUMERIC, NUMERIC, TEXT, TEXT) FROM anon;
+REVOKE ALL ON FUNCTION process_proft_bet(TEXT, TEXT, NUMERIC, NUMERIC, TEXT, TEXT) FROM authenticated;
+GRANT EXECUTE ON FUNCTION process_proft_bet(TEXT, TEXT, NUMERIC, NUMERIC, TEXT, TEXT) TO service_role;
+

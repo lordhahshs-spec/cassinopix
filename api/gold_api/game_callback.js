@@ -83,10 +83,16 @@ export default async function handler(req, res) {
       ? Number(profile.balance)
       : 0.00;
 
+    // Validação estrita de txnId obrigatório
+    if (!txnId) {
+      console.warn('[PROFT CALLBACK: TXN_ID INVALIDO OU AUSENTE]');
+      return res.status(200).json({ status: 1, msg: 'INVALID_TRANSACTION_ID', balance: saldoAtual, user_balance: saldoAtual, currency: 'BRL' });
+    }
+
     // 2. ATOMICIDADE & IDEMPOTÊNCIA ROBUSTA CONTRA CONCORRÊNCIA
-    // Tenta executar via RPC atômica transacional no PostgreSQL/Supabase se disponível
+    // Tenta executar via RPC atômica transacional no PostgreSQL/Supabase
     let novoSaldo = null;
-    let isDuplicate = false;
+    let rpcExecutedSuccessfully = false;
 
     try {
       const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc('process_proft_bet', {
@@ -98,17 +104,60 @@ export default async function handler(req, res) {
         p_provider: 'proftgames',
       });
 
-      if (!rpcError && rpcResult && rpcResult.status === 'SUCCESS') {
-        novoSaldo = Number(rpcResult.balance);
-        isDuplicate = !!rpcResult.is_duplicate;
+      if (!rpcError && rpcResult) {
+        rpcExecutedSuccessfully = true;
+
+        if (rpcResult.status === 'INSUFFICIENT_FUNDS') {
+          console.warn(`[PROFT SALDO INSUFICIENTE] user=${profile.email} saldo=${rpcResult.balance} bet=${bet}`);
+          return res.status(200).json({
+            status: 0,
+            msg: 'INSUFFICIENT_USER_FUNDS',
+            txn_id: txnId,
+            balance: Number(rpcResult.balance),
+            user_balance: Number(rpcResult.balance),
+            currency: 'BRL',
+          });
+        }
+
+        if (rpcResult.status === 'SUCCESS') {
+          novoSaldo = Number(rpcResult.balance);
+        }
+      } else if (rpcError && rpcError.code !== 'PGRST202') {
+        // Se deu erro de banco / timeout (e não 'função não encontrada' PGRST202),
+        // NÃO arrisca cálculo cego duplo: reconcilia antes consultando orders
+        console.error('[RPC Error]:', rpcError);
+        const { data: reconciledTxn } = await supabaseAdmin
+          .from('orders')
+          .select('balance_after')
+          .eq('transaction_id', txnId)
+          .eq('user_id', profile.id)
+          .maybeSingle();
+
+        if (reconciledTxn) {
+          novoSaldo = Number(reconciledTxn.balance_after);
+          rpcExecutedSuccessfully = true;
+        }
       }
     } catch (eRpc) {
-      // Fallback transacional com bloqueio lógico
+      console.error('[RPC Execution exception]:', eRpc);
     }
 
     // Se o RPC não estiver instalado ou falhar, executa transação protegida com verificação estrita
-    if (novoSaldo === null) {
-      // Checa duplicidade existente em orders
+    if (novoSaldo === null && !rpcExecutedSuccessfully) {
+      // 1. Checagem prévia de saldo insuficiente no fallback
+      if (bet > saldoAtual && bet > 0) {
+        console.warn(`[FALLBACK SALDO INSUFICIENTE] user=${profile.email} saldo=${saldoAtual} bet=${bet}`);
+        return res.status(200).json({
+          status: 0,
+          msg: 'INSUFFICIENT_USER_FUNDS',
+          txn_id: txnId,
+          balance: saldoAtual,
+          user_balance: saldoAtual,
+          currency: 'BRL',
+        });
+      }
+
+      // 2. Checa duplicidade existente em orders
       if (txnId && profile?.id) {
         const { data: existingTxn } = await supabaseAdmin
           .from('orders')
@@ -148,7 +197,7 @@ export default async function handler(req, res) {
             .from('orders')
             .insert({
               user_id: profile.id,
-              transaction_id: txnId || ('txn_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)),
+              transaction_id: txnId,
               bet_amount: bet,
               win_amount: win,
               balance_before: saldoAtual,
