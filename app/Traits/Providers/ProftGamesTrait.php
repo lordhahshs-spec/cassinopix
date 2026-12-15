@@ -225,9 +225,14 @@ trait ProftGamesTrait
                     return response()->json(['msg' => 'INVALID_USER', 'balance' => 0], 200);
                 }
 
-                // Sempre atualiza o saldo com a matemática direta (+ e -)
-                // Se txn_id for repetido por reenvio da mesma aposta exata, ignora apenas duplicação
-                // mas caso seja uma nova aposta (ou a ProftGames reutilize prefixo de txn), executa o cálculo:
+                // 1. IDEMPOTÊNCIA BASEADA NO TXN_ID ÚNICO DA TRANSAÇÃO
+                // Se a ProftGames reenviar exatamente o mesmo callback com o mesmo txn_id,
+                // não debita/credita novamente, apenas retorna o saldo seguro atual
+                if ($txnId !== '' && Order::where('transaction_id', $txnId)->where('user_id', $user->id)->exists()) {
+                    self::proftLog('IDEMPOTENCIA REENVIO DETECTADO', ['txn' => $txnId, 'user' => $user->id]);
+                    return self::proftBalanceJson(self::proftWalletTotal($wallet));
+                }
+
                 $saldoAnt = self::proftWalletTotal($wallet);
 
                 if ($bet > 0 || $win > 0) {
