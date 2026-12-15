@@ -71,6 +71,22 @@ export default async function handler(req, res) {
             updated_at: new Date().toISOString(),
           })
           .eq('id', profile.id);
+
+        // Curadoria e auditoria em tempo real: registra histórico de aposta e ganho de cada giro
+        await supabaseAdmin
+          .from('orders')
+          .insert({
+            user_id: profile.id,
+            transaction_id: txnId,
+            bet_amount: bet,
+            win_amount: win,
+            balance_before: saldoAtual,
+            balance_after: novoSaldo,
+            game_code: String(slot.game_code || 'fortune-tiger'),
+            provider: 'proftgames',
+            created_at: new Date().toISOString(),
+          })
+          .catch(() => {});
       } catch (errDb) {
         console.error('[Supabase callback balance update error]:', errDb);
       }

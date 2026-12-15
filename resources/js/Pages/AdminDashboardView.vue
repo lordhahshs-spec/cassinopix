@@ -79,6 +79,13 @@
         <span>👤</span> Controle de Usuários e Saldos
       </button>
       <button
+        @click="activeTab = 'audit'"
+        :class="activeTab === 'audit' ? 'bg-[#FFC000] text-black font-black' : 'text-gray-400 hover:text-white bg-[#181a20]'"
+        class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2"
+      >
+        <span>🎰</span> Curadoria de Giros & Apostas (Tempo Real)
+      </button>
+      <button
         @click="activeTab = 'deposits'"
         :class="activeTab === 'deposits' ? 'bg-[#FFC000] text-black font-black' : 'text-gray-400 hover:text-white bg-[#181a20]'"
         class="px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2"
@@ -238,7 +245,61 @@
       </div>
     </div>
 
-    <!-- ABA 2: HISTÓRICO GERAL DE DEPÓSITOS -->
+    <!-- ABA 2: CURADORIA DE GIROS & APOSTAS EM TEMPO REAL -->
+    <div v-if="activeTab === 'audit'" class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl overflow-hidden shadow-xl">
+      <div class="p-4 sm:p-5 border-b border-[#2b2f3a] flex items-center justify-between">
+        <div>
+          <h3 class="font-extrabold text-white text-sm">Curadoria e Auditoria de Giros (Tempo Real)</h3>
+          <p class="text-xs text-gray-400">Acompanhamento atômico de cada aposta debitada e prêmio creditado durante os jogos.</p>
+        </div>
+        <button
+          @click="loadSpinAudit"
+          class="px-3 py-1 rounded-xl text-xs font-bold bg-[#252831] hover:bg-[#2e3340] text-gray-200 border border-[#2b2f3a] transition"
+        >
+          🔄 Atualizar Giros
+        </button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs text-gray-300">
+          <thead class="bg-[#14151b] text-gray-400 uppercase text-[10px] font-bold border-b border-[#2b2f3a]">
+            <tr>
+              <th class="p-4">Txn ID</th>
+              <th class="p-4">Jogo</th>
+              <th class="p-4">Aposta (Débito)</th>
+              <th class="p-4">Ganho (Crédito)</th>
+              <th class="p-4">Saldo Antes</th>
+              <th class="p-4">Saldo Depois</th>
+              <th class="p-4">Horário</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#262832]">
+            <tr v-if="spinAuditList.length === 0">
+              <td colspan="7" class="p-8 text-center text-gray-500">
+                Nenhum giro registrado recentemente. Quando alguém joga, as apostas e prêmios aparecem aqui instantaneamente.
+              </td>
+            </tr>
+            <tr
+              v-for="spin in spinAuditList"
+              :key="spin.id || spin.transaction_id"
+              class="hover:bg-[#1f222b] transition"
+            >
+              <td class="p-4 font-mono text-[11px] text-gray-400 truncate max-w-[140px]">{{ spin.transaction_id }}</td>
+              <td class="p-4 font-bold text-white uppercase">{{ spin.game_code || 'Fortune Tiger' }}</td>
+              <td class="p-4 font-bold text-rose-400">- R$ {{ Number(spin.bet_amount || 0).toFixed(2) }}</td>
+              <td class="p-4 font-black" :class="Number(spin.win_amount || 0) > 0 ? 'text-emerald-400' : 'text-gray-500'">
+                {{ Number(spin.win_amount || 0) > 0 ? '+ R$ ' + Number(spin.win_amount).toFixed(2) : 'R$ 0,00' }}
+              </td>
+              <td class="p-4 font-mono text-gray-400">R$ {{ Number(spin.balance_before || 0).toFixed(2) }}</td>
+              <td class="p-4 font-mono font-bold text-[#FFC000]">R$ {{ Number(spin.balance_after || 0).toFixed(2) }}</td>
+              <td class="p-4 text-gray-400 text-[11px]">{{ formatDate(spin.created_at) }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ABA 3: HISTÓRICO GERAL DE DEPÓSITOS -->
     <div v-if="activeTab === 'deposits'" class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl overflow-hidden shadow-xl">
       <div class="p-4 sm:p-5 border-b border-[#2b2f3a] flex items-center justify-between">
         <div>
@@ -480,12 +541,13 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed, onMounted, onUnmounted } from 'vue';
 import { supabase } from '../supabaseClient';
 
 const activeTab = ref('users');
 const usersList = ref([]);
 const allDeposits = ref([]);
+const spinAuditList = ref([]);
 const searchQuery = ref('');
 const filterStatus = ref('all');
 
@@ -560,9 +622,24 @@ async function loadAllData() {
     if (!dErr && deposits) {
       allDeposits.value = deposits;
     }
+
+    await loadSpinAudit();
   } catch (err) {
     console.error('Erro ao carregar dados administrativos:', err);
   }
+}
+
+async function loadSpinAudit() {
+  try {
+    const { data: spins } = await supabase
+      .from('orders')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (spins) {
+      spinAuditList.value = spins;
+    }
+  } catch (e) {}
 }
 
 // Manipulação de Saldo
@@ -682,7 +759,18 @@ function formatDate(dateStr) {
   }
 }
 
+let spinInterval = null;
+
 onMounted(() => {
   loadAllData();
+  // Atualiza tabela de curadoria de giros automaticamente a cada 2s se estiver na aba de auditoria
+  spinInterval = setInterval(() => {
+    if (activeTab.value === 'audit') {
+      loadSpinAudit();
+    }
+  }, 2000);
+});
+onUnmounted(() => {
+  if (spinInterval) clearInterval(spinInterval);
 });
 </script>
