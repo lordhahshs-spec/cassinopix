@@ -55,6 +55,8 @@ export default async function handler(req, res) {
 
     const saldoFormatado = Number(Math.max(0, saldo).toFixed(2));
 
+    console.log(`[PROFT USER_BALANCE] user_code=${userCode} id=${profile?.id} email=${profile?.email} balance=${saldoFormatado}`);
+
     return res.status(200).json({
       status: 1,
       msg: 'SUCCESS',
@@ -69,6 +71,7 @@ export default async function handler(req, res) {
       msg: 'SUCCESS',
       balance: 0.00,
       user_balance: 0.00,
+      currency: 'BRL',
     });
   }
 }

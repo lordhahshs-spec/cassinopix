@@ -87,13 +87,19 @@ export default async function handler(req, res) {
     // Persiste imediatamente o novo saldo atômico no banco de dados do jogador
     if (profile?.id) {
       try {
-        await supabaseAdmin
+        const { error: updErr } = await supabaseAdmin
           .from('profiles')
           .update({
             balance: novoSaldo,
             updated_at: new Date().toISOString(),
           })
           .eq('id', profile.id);
+
+        if (updErr) {
+          console.error('[Supabase update balance error]:', updErr);
+        } else {
+          console.log(`[PROFT GAME_CALLBACK SUCCESS] user=${profile.email} saldoAntes=${saldoAtual} bet=${bet} win=${win} novoSaldo=${novoSaldo}`);
+        }
 
         // Curadoria e auditoria em tempo real: registra histórico de aposta e ganho de cada giro
         await supabaseAdmin
@@ -115,7 +121,7 @@ export default async function handler(req, res) {
       }
     }
 
-    // Retorna para o motor da ProftGames o novo saldo calculado com precisão
+    // Retorna para o motor da ProftGames o novo saldo calculado com precisão numérica
     return res.status(200).json({
       status: 1,
       msg: 'SUCCESS',

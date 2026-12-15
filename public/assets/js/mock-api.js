@@ -94,10 +94,10 @@
       const targetGame = allGames.find(g => String(g.id) === String(slugOrId) || String(g.game_code) === String(slugOrId)) || allGames[0];
       const provCode = targetGame.provider_id === 2 ? 'PRAGMATICGS' : 'PG10GAMES';
       
-      let accountBal = 100;
+      let accountBal = 0;
       try {
         const storedAuth = JSON.parse(localStorage.getItem('auth') || '{}');
-        accountBal = Number(storedAuth.profile?.balance) || 100;
+        accountBal = Number(storedAuth.profile?.balance) || 0;
       } catch (e) {}
 
       // Lançamento com gateway direto funcional aceito pelo provedor
