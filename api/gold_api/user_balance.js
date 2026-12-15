@@ -48,7 +48,7 @@ export default async function handler(req, res) {
 
     let saldo = profile?.balance !== undefined && profile?.balance !== null
       ? Number(profile.balance)
-      : 0.00;
+      : (userCode === 'supreme-owner-leonardo-gomes' || userCode === 'lordhahshs@gmail.com' ? 100.00 : 0.00);
 
     const saldoFormatado = Number(Math.max(0, saldo).toFixed(2));
 

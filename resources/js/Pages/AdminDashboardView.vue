@@ -165,12 +165,12 @@
                 <p class="text-[10px] text-emerald-400 font-semibold">{{ u.phone || 'Sem WhatsApp' }}</p>
               </td>
 
-              <!-- Saldo Real -->
-              <td class="p-4">
-                <span class="text-sm font-black text-[#FFC000]">
-                  R$ {{ Number(u.balance || 0).toFixed(2) }}
-                </span>
-              </td>
+            <!-- Saldo Real -->
+            <td class="p-4">
+              <span class="text-sm font-black text-[#FFC000]">
+                R$ {{ Number(u.balance || 0).toFixed(2) }}
+              </span>
+            </td>
 
               <!-- Status de Ban / Ativo -->
               <td class="p-4">

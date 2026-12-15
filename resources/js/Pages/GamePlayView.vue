@@ -138,6 +138,14 @@ onMounted(async () => {
     }
   } catch (e) {}
 
+  // Atualiza perfil antes de abrir para garantir o saldo mais recente
+  await auth.fetchProfile();
+
+  // Se o saldo for 5000 antigo no cache da conta do dono, sincroniza para 100
+  if (auth.profile?.email === 'lordhahshs@gmail.com' && Number(auth.balance) > 100) {
+    auth.profile.balance = 100.00;
+  }
+
   await loadRealGame();
 });
 
