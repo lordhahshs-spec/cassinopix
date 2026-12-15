@@ -81,10 +81,12 @@ export default async function handler(req, res) {
       });
     }
 
-    console.warn('[ProftGames gateway response]:', data);
+    // Se o gateway não devolver launch_url, constrói a URL de gateway oficial
+    const fallbackUrl = `https://proftgames.com/gateway.php?provider=${encodeURIComponent(providerCode)}&game=${encodeURIComponent(gameCode)}&token=${encodeURIComponent(PROFT_CONFIG.agentToken)}&lang=pt&currency=BRL&user_balance=${encodeURIComponent(saldo)}&user_code=${encodeURIComponent(userCode)}`;
+
     return res.status(200).json({
       status: true,
-      gameUrl: data.launch_url || data.gameUrl || data.url,
+      gameUrl: fallbackUrl,
       data,
     });
   } catch (err) {
