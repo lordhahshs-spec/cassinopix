@@ -549,7 +549,11 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue';
+import axios from 'axios';
 import { supabase } from '../supabaseClient';
+import { useAuthStore } from '../Stores/auth';
+
+const auth = useAuthStore();
 
 const activeTab = ref('users');
 const usersList = ref([]);
