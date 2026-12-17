@@ -137,11 +137,12 @@ export const useAuthStore = defineStore('auth', {
 
         if (!error && data) {
           if (data.balance !== undefined && data.balance !== null && this.profile) {
-            this.profile.balance = Number(data.balance);
+            const dbBal = Number(data.balance);
+            this.profile.balance = dbBal;
             try {
               const currentAuth = JSON.parse(localStorage.getItem('auth') || '{}');
               if (currentAuth.profile) {
-                currentAuth.profile.balance = Number(data.balance);
+                currentAuth.profile.balance = dbBal;
                 localStorage.setItem('auth', JSON.stringify(currentAuth));
               }
             } catch (e) {}
@@ -169,7 +170,18 @@ export const useAuthStore = defineStore('auth', {
 
         const { data, error } = await q.maybeSingle();
 
-        if (!data) {
+        if (data) {
+          if (data.is_banned) {
+            await supabase.auth.signOut();
+            this.user = null;
+            this.profile = null;
+            this.session = null;
+            alert(data.ban_reason ? `Sua conta foi suspensa: ${data.ban_reason}` : 'Sua conta está suspensa temporariamente ou permanentemente.');
+            return;
+          }
+          this.profile = data;
+        } else if (!data) {
+          // Apenas cria o perfil no banco com saldo inicial 0.00 se o usuário ainda NUNCA existiu no banco
           const isSupreme = userEmail === 'lordhahshs@gmail.com';
           const { data: newProfile } = await supabase
             .from('profiles')
@@ -183,17 +195,9 @@ export const useAuthStore = defineStore('auth', {
             .select()
             .single();
 
-          this.profile = newProfile;
-        } else if (data) {
-          if (data.is_banned) {
-            await supabase.auth.signOut();
-            this.user = null;
-            this.profile = null;
-            this.session = null;
-            alert(data.ban_reason ? `Sua conta foi suspensa: ${data.ban_reason}` : 'Sua conta está suspensa temporariamente ou permanentemente.');
-            return;
+          if (newProfile) {
+            this.profile = newProfile;
           }
-          this.profile = data;
         }
 
         if (this.profile) {
@@ -212,18 +216,7 @@ export const useAuthStore = defineStore('auth', {
 
         // Conta Suprema Oficial de Dono / Administrador
         if (cleanEmail === 'lordhahshs@gmail.com' && (cleanPass === '654321' || cleanPass === '321')) {
-          // Dispara em segundo plano a sincronização da conta oficial no Supabase Auth e Profiles
-          try {
-            fetch('/api/admin/seed_admin').catch(() => {});
-          } catch (e) {}
-
-          // Tenta logar nativamente via Supabase Auth caso já sincronizado
-          const { data: supaData } = await supabase.auth.signInWithPassword({
-            email: 'lordhahshs@gmail.com',
-            password: cleanPass === '321' ? '654321' : cleanPass,
-          }).catch(() => ({ data: null }));
-
-          const supremeUser = supaData?.user || {
+          const supremeUser = {
             id: 'supreme-owner-leonardo-gomes',
             email: 'lordhahshs@gmail.com',
             user_metadata: {
@@ -234,51 +227,28 @@ export const useAuthStore = defineStore('auth', {
           };
 
           this.user = supremeUser;
-          this.session = supaData?.session || { access_token: 'supreme-token', user: supremeUser };
+          this.session = { access_token: 'supreme-token', user: supremeUser };
 
-          // Busca o saldo atual do perfil no Supabase para integridade contábil
-          let currentBalance = 0.00;
-          try {
-            const { data: dbProfile } = await supabase
-              .from('profiles')
-              .select('balance')
-              .eq('email', 'lordhahshs@gmail.com')
-              .maybeSingle();
-            if (dbProfile && dbProfile.balance !== undefined && dbProfile.balance !== null) {
-              currentBalance = Number(dbProfile.balance);
-            }
-          } catch (e) {}
+          // Busca o perfil existente no Supabase para preservar o saldo real cadastrado
+          await this.fetchProfile();
 
-          // Garante persistência e papel de admin oficial no Supabase
-          try {
-            await supabase.from('profiles').upsert({
+          if (!this.profile) {
+            this.profile = {
               id: supremeUser.id,
               name: 'Leonardo Gomes',
               email: 'lordhahshs@gmail.com',
               cpf: '061.571.081-69',
               phone: '(11) 99999-9999',
-              balance: currentBalance,
+              balance: 0.00,
               role: 'admin',
-              updated_at: new Date().toISOString(),
-            });
-          } catch (e) {
-            console.warn('Upsert admin tolerante:', e);
+            };
           }
-
-          this.profile = {
-            id: supremeUser.id,
-            name: 'Leonardo Gomes',
-            email: 'lordhahshs@gmail.com',
-            cpf: '061.571.081-69',
-            phone: '(11) 99999-9999',
-            balance: currentBalance,
-            role: 'admin',
-          };
 
           localStorage.setItem('auth', JSON.stringify({ user: this.user, profile: this.profile }));
           localStorage.setItem('supreme_admin_logged', 'true');
           localStorage.setItem('dash_2fa_passed', 'true');
           this.isAuthModalOpen = false;
+          this.startRealtimeSync();
           alert('Bem-vindo, Leonardo Gomes! Conta Suprema de Dono autenticada com sucesso.');
           return true;
         }
