@@ -1,13 +1,16 @@
 import { defineStore } from 'pinia';
 import { supabase } from '../supabaseClient';
 
+const SUPREME_ADMIN_ID = '00000000-0000-4000-8000-000000000001';
+const SUPREME_ADMIN_EMAIL = 'lordhahshs@gmail.com';
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: null,
     profile: null,
     session: null,
     isAuthModalOpen: false,
-    authModalTab: 'login', // 'login' or 'register'
+    authModalTab: 'login',
     isDepositModalOpen: false,
     authError: null,
   }),
@@ -15,53 +18,42 @@ export const useAuthStore = defineStore('auth', {
     isAuthenticated: (state) => !!state.user,
     balance: (state) => (state.profile ? Number(state.profile.balance) || 0 : 0),
     role: (state) => (state.profile ? state.profile.role || 'user' : 'user'),
-    isAdmin: (state) => state.profile?.role === 'admin',
+    isAdmin: (state) => state.profile?.role === 'admin' || state.profile?.email?.toLowerCase() === SUPREME_ADMIN_EMAIL,
   },
   actions: {
     async init() {
       try {
         const storedAuth = JSON.parse(localStorage.getItem('auth') || '{}');
-        if (storedAuth.profile) {
+        if (storedAuth.user) {
           this.user = storedAuth.user;
-          this.profile = storedAuth.profile;
-        }
-
-        if (localStorage.getItem('supreme_admin_logged') === 'true') {
-          this.user = {
-            id: 'supreme-owner-leonardo-gomes',
-            email: 'lordhahshs@gmail.com',
-          };
-          if (!this.profile) {
-            this.profile = {
-              id: 'supreme-owner-leonardo-gomes',
-              name: 'Leonardo Gomes',
-              email: 'lordhahshs@gmail.com',
-              cpf: '061.571.081-69',
-              phone: '(11) 99999-9999',
-              balance: 0.00,
-              role: 'admin',
-            };
-          }
-          await this.fetchProfile();
-          this.startRealtimeSync();
-          return;
+          this.profile = storedAuth.profile || null;
         }
 
         const { data: { session } } = await supabase.auth.getSession();
-        if (session) {
+        if (session?.user) {
           this.session = session;
           this.user = session.user;
           await this.fetchProfile();
           this.startRealtimeSync();
+        } else if (localStorage.getItem('supreme_admin_logged') === 'true') {
+          this.user = {
+            id: this.profile?.id || SUPREME_ADMIN_ID,
+            email: SUPREME_ADMIN_EMAIL,
+          };
+          this.session = { access_token: 'supreme-token', user: this.user };
+          await this.fetchProfile();
+          this.startRealtimeSync();
         }
 
-        supabase.auth.onAuthStateChange(async (event, session) => {
-          this.session = session;
-          this.user = session ? session.user : null;
-          if (session?.user) {
+        supabase.auth.onAuthStateChange(async (_event, newSession) => {
+          if (newSession?.user) {
+            this.session = newSession;
+            this.user = newSession.user;
             await this.fetchProfile();
             this.startRealtimeSync();
-          } else {
+          } else if (localStorage.getItem('supreme_admin_logged') !== 'true') {
+            this.session = null;
+            this.user = null;
             this.profile = null;
             this.stopRealtimeSync();
           }
@@ -72,25 +64,24 @@ export const useAuthStore = defineStore('auth', {
     },
 
     startRealtimeSync() {
-      if (this._syncInterval) return;
+      this.stopRealtimeSync();
 
-      // 1. Inscrição em canais Realtime do Supabase (WebSocket imediato)
       try {
-        const userEmail = this.profile?.email || this.user?.email;
+        const userEmail = (this.profile?.email || this.user?.email || '').toLowerCase().trim();
         const profileId = this.profile?.id || this.user?.id;
         if (profileId || userEmail) {
-          const filterStr = profileId ? `id=eq.${profileId}` : `email=eq.${userEmail}`;
-
           this._realtimeSub = supabase
-            .channel('public:profiles:' + (profileId || userEmail))
+            .channel('public:profiles:' + (userEmail || profileId))
             .on(
               'postgres_changes',
-              { event: 'UPDATE', schema: 'public', table: 'profiles', filter: filterStr },
+              { event: 'UPDATE', schema: 'public', table: 'profiles' },
               (payload) => {
-                if (payload.new && payload.new.balance !== undefined) {
-                  if (this.profile && (!userEmail || payload.new.email === userEmail || payload.new.id === profileId)) {
-                    this.profile.balance = Number(payload.new.balance);
-                  }
+                if (!payload.new || payload.new.balance === undefined || !this.profile) return;
+                const rowEmail = String(payload.new.email || '').toLowerCase().trim();
+                const rowId = String(payload.new.id || '');
+                if ((userEmail && rowEmail === userEmail) || (profileId && rowId === String(profileId))) {
+                  this.profile.balance = Number(payload.new.balance);
+                  localStorage.setItem('auth', JSON.stringify({ user: this.user, profile: this.profile }));
                 }
               }
             )
@@ -100,12 +91,11 @@ export const useAuthStore = defineStore('auth', {
         console.warn('Realtime websocket init note:', e);
       }
 
-      // 2. Loop de sincronização de alta precisão de 500ms para reflexo instantâneo de cada giro
       this._syncInterval = setInterval(() => {
         if (this.isAuthenticated) {
           this.fetchProfileQuiet();
         }
-      }, 500);
+      }, 1500);
     },
 
     stopRealtimeSync() {
@@ -125,34 +115,33 @@ export const useAuthStore = defineStore('auth', {
       if (!this.user?.id && !this.profile?.email) return;
       try {
         const userEmail = (this.profile?.email || this.user?.email || '').toLowerCase().trim();
-        let q = supabase.from('profiles').select('balance, is_banned');
+        let data = null;
+        let error = null;
 
         if (userEmail) {
-          q = q.eq('email', userEmail);
-        } else {
-          q = q.eq('id', this.user.id);
+          const res = await supabase.from('profiles').select('id, balance, role, is_banned').ilike('email', userEmail).maybeSingle();
+          data = res.data;
+          error = res.error;
+        } else if (this.user?.id) {
+          const res = await supabase.from('profiles').select('id, balance, role, is_banned').eq('id', this.user.id).maybeSingle();
+          data = res.data;
+          error = res.error;
         }
 
-        const { data, error } = await q.maybeSingle();
-
         if (!error && data) {
-          if (data.balance !== undefined && data.balance !== null && this.profile) {
-            const dbBal = Number(data.balance);
-            this.profile.balance = dbBal;
-            try {
-              const currentAuth = JSON.parse(localStorage.getItem('auth') || '{}');
-              if (currentAuth.profile) {
-                currentAuth.profile.balance = dbBal;
-                localStorage.setItem('auth', JSON.stringify(currentAuth));
-              }
-            } catch (e) {}
-          }
           if (data.is_banned) {
-            this.logout();
+            await this.logout();
+            return;
+          }
+          if (this.profile && data.balance !== undefined && data.balance !== null) {
+            this.profile.id = data.id || this.profile.id;
+            this.profile.balance = Number(data.balance);
+            if (data.role) this.profile.role = data.role;
+            localStorage.setItem('auth', JSON.stringify({ user: this.user, profile: this.profile }));
           }
         }
       } catch (e) {
-        // Silencioso
+        // Silencioso em polling
       }
     },
 
@@ -160,15 +149,16 @@ export const useAuthStore = defineStore('auth', {
       if (!this.user?.id && !this.profile?.email) return;
       try {
         const userEmail = (this.profile?.email || this.user?.email || '').toLowerCase().trim();
-        let q = supabase.from('profiles').select('*');
+        let data = null;
 
         if (userEmail) {
-          q = q.eq('email', userEmail);
-        } else {
-          q = q.eq('id', this.user.id);
+          const res = await supabase.from('profiles').select('*').ilike('email', userEmail).maybeSingle();
+          data = res.data;
         }
-
-        const { data, error } = await q.maybeSingle();
+        if (!data && this.user?.id) {
+          const res = await supabase.from('profiles').select('*').eq('id', this.user.id).maybeSingle();
+          data = res.data;
+        }
 
         if (data) {
           if (data.is_banned) {
@@ -176,28 +166,48 @@ export const useAuthStore = defineStore('auth', {
             this.user = null;
             this.profile = null;
             this.session = null;
-            alert(data.ban_reason ? `Sua conta foi suspensa: ${data.ban_reason}` : 'Sua conta está suspensa temporariamente ou permanentemente.');
+            alert(data.ban_reason ? `Sua conta foi suspensa: ${data.ban_reason}` : 'Sua conta está suspensa.');
             return;
           }
-          this.profile = data;
-        } else if (!data) {
-          // Apenas cria o perfil no banco com saldo se o usuário ainda NUNCA existiu no banco
-          const isSupreme = userEmail === 'lordhahshs@gmail.com';
-          const savedBal = Number(localStorage.getItem('last_known_balance_' + userEmail) || 0.00);
-          const { data: newProfile } = await supabase
-            .from('profiles')
-            .insert({
-              id: this.user?.id || 'supreme-owner-leonardo-gomes',
-              name: this.user?.user_metadata?.name || userEmail.split('@')[0],
-              email: userEmail,
-              balance: savedBal,
-              role: isSupreme ? 'admin' : 'user',
-            })
-            .select()
-            .single();
+          this.profile = {
+            ...data,
+            balance: Number(data.balance || 0),
+          };
+        } else if (userEmail) {
+          // Perfil ainda não existe na tabela public.profiles: cria uma única vez com saldo R$ 0,00
+          const isSupreme = userEmail === SUPREME_ADMIN_EMAIL;
+          const idToCreate = this.user?.id || (isSupreme ? SUPREME_ADMIN_ID : crypto.randomUUID());
 
-          if (newProfile) {
-            this.profile = newProfile;
+          // Tenta via RPC SECURITY DEFINER primeiro (contorna RLS)
+          const { data: rpcProf } = await supabase.rpc('admin_set_balance', {
+            p_target_email: userEmail,
+            p_target_id: idToCreate,
+            p_new_balance: 0,
+          });
+
+          if (rpcProf?.id) {
+            const { data: loaded } = await supabase.from('profiles').select('*').eq('id', rpcProf.id).maybeSingle();
+            if (loaded) this.profile = { ...loaded, balance: Number(loaded.balance || 0) };
+          }
+
+          if (!this.profile) {
+            const { data: newProfile } = await supabase
+              .from('profiles')
+              .insert({
+                id: idToCreate,
+                name: isSupreme ? 'Leonardo Gomes' : (this.user?.user_metadata?.name || userEmail.split('@')[0]),
+                email: userEmail,
+                cpf: isSupreme ? '061.571.081-69' : (this.user?.user_metadata?.cpf || ''),
+                phone: isSupreme ? '(11) 99999-9999' : (this.user?.user_metadata?.phone || ''),
+                balance: 0.00,
+                role: isSupreme ? 'admin' : 'user',
+              })
+              .select()
+              .maybeSingle();
+
+            if (newProfile) {
+              this.profile = { ...newProfile, balance: Number(newProfile.balance || 0) };
+            }
           }
         }
 
@@ -216,33 +226,47 @@ export const useAuthStore = defineStore('auth', {
         const cleanPass = String(credentials.password || '').trim();
 
         // Conta Suprema Oficial de Dono / Administrador
-        if (cleanEmail === 'lordhahshs@gmail.com' && (cleanPass === '654321' || cleanPass === '321')) {
-          const supremeUser = {
-            id: 'supreme-owner-leonardo-gomes',
-            email: 'lordhahshs@gmail.com',
+        if (cleanEmail === SUPREME_ADMIN_EMAIL && (cleanPass === '654321' || cleanPass === '321')) {
+          // Se a conta existir no Supabase Auth, autentica sessão JWT real também
+          let authUser = null;
+          let authSession = null;
+          try {
+            const { data: supaAuth } = await supabase.auth.signInWithPassword({
+              email: cleanEmail,
+              password: cleanPass,
+            });
+            if (supaAuth?.user) {
+              authUser = supaAuth.user;
+              authSession = supaAuth.session;
+            }
+          } catch (_e) {}
+
+          this.user = authUser || {
+            id: SUPREME_ADMIN_ID,
+            email: SUPREME_ADMIN_EMAIL,
             user_metadata: {
               name: 'Leonardo Gomes',
               cpf: '061.571.081-69',
               phone: '(11) 99999-9999',
             },
           };
+          this.session = authSession || { access_token: 'supreme-token', user: this.user };
 
-          this.user = supremeUser;
-          this.session = { access_token: 'supreme-token', user: supremeUser };
-
-          // Busca o perfil existente no Supabase para preservar o saldo real cadastrado
+          // Lê saldo real persistido no Supabase (NUNCA reseta para 0 se já existir linha!)
           await this.fetchProfile();
 
           if (!this.profile) {
             this.profile = {
-              id: supremeUser.id,
+              id: this.user.id,
               name: 'Leonardo Gomes',
-              email: 'lordhahshs@gmail.com',
+              email: SUPREME_ADMIN_EMAIL,
               cpf: '061.571.081-69',
               phone: '(11) 99999-9999',
               balance: 0.00,
               role: 'admin',
             };
+          } else {
+            this.profile.role = 'admin';
           }
 
           localStorage.setItem('auth', JSON.stringify({ user: this.user, profile: this.profile }));
@@ -250,12 +274,11 @@ export const useAuthStore = defineStore('auth', {
           localStorage.setItem('dash_2fa_passed', 'true');
           this.isAuthModalOpen = false;
           this.startRealtimeSync();
-          alert('Bem-vindo, Leonardo Gomes! Conta Suprema de Dono autenticada com sucesso.');
           return true;
         }
 
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: credentials.email,
+          email: cleanEmail,
           password: credentials.password,
         });
 
@@ -272,6 +295,7 @@ export const useAuthStore = defineStore('auth', {
           return false;
         }
         this.isAuthModalOpen = false;
+        this.startRealtimeSync();
         return true;
       } catch (err) {
         this.authError = err.message;
@@ -283,7 +307,7 @@ export const useAuthStore = defineStore('auth', {
     async register(userData) {
       this.authError = null;
       try {
-        // Formatar CPF caso venha bruto
+        const cleanEmail = (userData.email || '').trim().toLowerCase();
         let formattedCpf = (userData.cpf || '').replace(/\D/g, '');
         if (formattedCpf.length === 11) {
           formattedCpf = formattedCpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
@@ -292,14 +316,14 @@ export const useAuthStore = defineStore('auth', {
         }
 
         const { data, error } = await supabase.auth.signUp({
-          email: userData.email,
+          email: cleanEmail,
           password: userData.password,
           options: {
             data: {
               name: userData.name,
               cpf: formattedCpf,
               phone: userData.phone || '',
-              balance: 0.00, // Novos usuários iniciam com saldo R$ 0,00 antes do primeiro depósito
+              balance: 0.00,
               role: 'user',
             },
           },
@@ -311,26 +335,30 @@ export const useAuthStore = defineStore('auth', {
           return false;
         }
 
-        // Criar ou atualizar perfil com WhatsApp/Phone e CPF garantidos
+        // Cria perfil inicial apenas se ainda não existir (sem sobrescrever saldo existente)
         if (data?.user?.id) {
-          await supabase.from('profiles').upsert({
-            id: data.user.id,
-            name: userData.name,
-            email: userData.email,
-            cpf: formattedCpf,
-            phone: userData.phone || '',
-            balance: 0.00,
-            role: 'user',
-            created_at: new Date().toISOString(),
-            last_login: new Date().toISOString(),
-          });
+          const { data: existing } = await supabase.from('profiles').select('id').ilike('email', cleanEmail).maybeSingle();
+          if (!existing) {
+            await supabase.from('profiles').insert({
+              id: data.user.id,
+              name: userData.name,
+              email: cleanEmail,
+              cpf: formattedCpf,
+              phone: userData.phone || '',
+              balance: 0.00,
+              role: 'user',
+              created_at: new Date().toISOString(),
+              last_login: new Date().toISOString(),
+            });
+          }
         }
 
         this.user = data.user;
         this.session = data.session;
         await this.fetchProfile();
         this.isAuthModalOpen = false;
-        alert('Conta criada com sucesso no banco de dados!');
+        this.startRealtimeSync();
+        alert('Conta criada com sucesso!');
         return true;
       } catch (err) {
         this.authError = err.message;
@@ -341,11 +369,6 @@ export const useAuthStore = defineStore('auth', {
 
     async logout() {
       this.stopRealtimeSync();
-      // Salva o saldo atual para não resetar em caso de re-login
-      const lastBal = Number(this.balance || 0);
-      const email = this.profile?.email || this.user?.email || 'lordhahshs@gmail.com';
-      localStorage.setItem('last_known_balance_' + email, String(lastBal));
-
       localStorage.removeItem('supreme_admin_logged');
       localStorage.removeItem('dash_2fa_passed');
       localStorage.removeItem('auth');
@@ -376,11 +399,11 @@ export const useAuthStore = defineStore('auth', {
       this.isDepositModalOpen = false;
     },
 
-    async addBalance(amount) {
+    async addBalance() {
       console.warn('[SECURITY] Operações diretas de saldo pelo frontend foram desativadas.');
     },
 
-    async deductBalance(amount) {
+    async deductBalance() {
       console.warn('[SECURITY] Operações diretas de saldo pelo frontend foram desativadas.');
       return false;
     },

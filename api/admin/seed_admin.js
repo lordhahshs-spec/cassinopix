@@ -49,7 +49,7 @@ export default async function handler(req, res) {
       }
     }
 
-    const finalId = authUserId || 'supreme-owner-leonardo-gomes';
+    const finalId = authUserId || '00000000-0000-4000-8000-000000000001';
 
     // 2. Garante o registro oficial na tabela profiles com role 'admin'
     const { data: existingProfile } = await supabaseAdmin

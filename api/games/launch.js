@@ -25,115 +25,88 @@ export default async function handler(req, res) {
     String(gameCode).startsWith('vs') ? 'PRAGMATICGS' : 'PGSOFT'
   );
 
-  // 1. Identificar usuário autenticado (Token JWT Bearer ou identificador informado)
+  // 1. Identificar usuário autenticado
   let tokenUser = null;
   const authHeader = req.headers.authorization || '';
   if (authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7);
-    try {
-      const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
-      if (!error && user) {
-        tokenUser = user;
-      }
-    } catch (e) {
-      console.warn('[Launch Auth Bearer Check Error]:', e);
+    if (token !== 'supreme-token') {
+      try {
+        const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+        if (!error && user) {
+          tokenUser = user;
+        }
+      } catch (e) {}
     }
   }
 
-  const userIdentifier = tokenUser?.id || tokenUser?.email || String(body.user_code || query.user_code || '').trim();
-
-  if (!userIdentifier) {
+  const rawIdentifier = tokenUser?.email || String(body.user_code || query.user_code || tokenUser?.id || '').trim();
+  if (!rawIdentifier) {
     return res.status(401).json({ status: false, error: 'Jogador não autenticado. Faça login para jogar.' });
   }
 
-  // 2. Localizar ou assegurar perfil em profiles no Supabase
-  let profile = null;
+  const cleanIdentifier = rawIdentifier.toLowerCase();
 
-  // Busca por id ou por email
-  if (userIdentifier.includes('@')) {
-    const { data } = await supabaseAdmin.from('profiles').select('*').eq('email', userIdentifier).maybeSingle();
+  // 2. Localizar perfil em profiles no Supabase (por email ou id)
+  let profile = null;
+  if (cleanIdentifier.includes('@')) {
+    const { data } = await supabaseAdmin.from('profiles').select('*').ilike('email', cleanIdentifier).maybeSingle();
     profile = data;
   } else {
-    const { data } = await supabaseAdmin.from('profiles').select('*').eq('id', userIdentifier).maybeSingle();
+    const { data } = await supabaseAdmin.from('profiles').select('*').eq('id', rawIdentifier).maybeSingle();
     profile = data;
-    if (!profile && tokenUser?.email) {
-      const { data: byEmail } = await supabaseAdmin.from('profiles').select('*').eq('email', tokenUser.email).maybeSingle();
-      profile = byEmail;
-    }
   }
 
-  // Auto-recuperação/criação resiliente de perfil se o perfil ainda não existir na tabela profiles
+  // Se ainda não existir linha no banco, cria via RPC ou insert
   if (!profile) {
-    const isEmail = userIdentifier.includes('@');
-    const userEmail = isEmail ? userIdentifier : (tokenUser?.email || (userIdentifier === 'supreme-owner-leonardo-gomes' ? 'lordhahshs@gmail.com' : ''));
-    const isOwner = userEmail === 'lordhahshs@gmail.com' || userIdentifier === 'supreme-owner-leonardo-gomes';
-    const profileId = tokenUser?.id || (userIdentifier !== userEmail ? userIdentifier : (isOwner ? 'supreme-owner-leonardo-gomes' : userIdentifier));
-    const defaultName = isOwner ? 'Leonardo Gomes' : (tokenUser?.user_metadata?.name || (userEmail ? userEmail.split('@')[0] : 'Jogador'));
+    const isOwner = cleanIdentifier === 'lordhahshs@gmail.com' || rawIdentifier === 'supreme-owner-leonardo-gomes' || rawIdentifier === '00000000-0000-4000-8000-000000000001';
+    const emailToUse = cleanIdentifier.includes('@') ? cleanIdentifier : (isOwner ? 'lordhahshs@gmail.com' : `${cleanIdentifier}@playcassino.online`);
+    const idToUse = tokenUser?.id || (isOwner ? '00000000-0000-4000-8000-000000000001' : rawIdentifier);
 
-    try {
-      const { data: createdProfile, error: createErr } = await supabaseAdmin
+    const { data: rpcProf } = await supabaseAdmin.rpc('admin_set_balance', {
+      p_target_email: emailToUse,
+      p_target_id: idToUse,
+      p_new_balance: 0,
+    });
+
+    if (rpcProf?.id) {
+      const { data: reloaded } = await supabaseAdmin.from('profiles').select('*').eq('id', rpcProf.id).maybeSingle();
+      profile = reloaded;
+    }
+
+    if (!profile) {
+      const { data: inserted } = await supabaseAdmin
         .from('profiles')
-        .upsert({
-          id: profileId,
-          name: defaultName,
-          email: userEmail || `${profileId}@jogador.com`,
+        .insert({
+          id: idToUse,
+          name: isOwner ? 'Leonardo Gomes' : emailToUse.split('@')[0],
+          email: emailToUse,
           balance: 0.00,
           role: isOwner ? 'admin' : 'user',
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
         })
         .select()
         .maybeSingle();
-
-      if (!createErr && createdProfile) {
-        profile = createdProfile;
-      }
-    } catch (upsertErr) {
-      console.warn('[LAUNCH AUTO-PROFILE WARNING]:', upsertErr);
+      profile = inserted;
     }
   }
 
-  // Se mesmo assim profile for nulo (ex: timeout de conexão ou falha temporária no Supabase), cria um fallback de perfil em memória para não bloquear o lançamento
   if (!profile) {
-    const isOwner = userIdentifier === 'lordhahshs@gmail.com' || userIdentifier === 'supreme-owner-leonardo-gomes';
-    profile = {
-      id: userIdentifier,
-      name: isOwner ? 'Leonardo Gomes' : 'Jogador',
-      email: userIdentifier.includes('@') ? userIdentifier : 'lordhahshs@gmail.com',
-      balance: 0.00,
-      role: isOwner ? 'admin' : 'user',
-    };
+    return res.status(500).json({
+      status: false,
+      error: 'Erro de permissão no Supabase: perfil não pôde ser lido/criado. Execute o SQL 20261217_full_supabase_wallet_setup.sql no Supabase.',
+    });
   }
 
   if (profile.is_banned) {
-    return res.status(403).json({ status: false, error: 'Conta suspensa temporariamente ou permanentemente.' });
+    return res.status(403).json({ status: false, error: 'Conta suspensa.' });
   }
 
-  // 3. Saldo real extraído de profiles.balance
-  let saldoReal = 0.00;
-  if (body.user_balance !== undefined && Number(body.user_balance) > 0) {
-    saldoReal = Number(Math.max(0, Number(body.user_balance)).toFixed(2));
-  } else if (profile?.balance !== undefined && profile?.balance !== null) {
-    saldoReal = Number(Math.max(0, Number(profile.balance)).toFixed(2));
-  }
+  // 3. Fonte Única da Verdade: saldo lido diretamente de profiles.balance no Supabase
+  const saldoReal = Number(Math.max(0, Number(profile.balance || 0)).toFixed(2));
 
-  // Se o saldo recebido do cliente for maior que o registrado no perfil (ex: acabou de ser ajustado no painel), sincroniza no Supabase
-  if (body.user_balance !== undefined && Number(body.user_balance) > Number(profile.balance || 0)) {
-    try {
-      const targetBal = Number(body.user_balance);
-      await supabaseAdmin.from('profiles').update({ balance: targetBal, updated_at: new Date().toISOString() }).eq('email', profile.email || 'lordhahshs@gmail.com');
-    } catch (syncErr) {
-      console.warn('[Sync Launch Balance Warning]:', syncErr);
-    }
-  }
-
-  // 4. IDENTIFICADOR ESTÁVEL PARA A PROFTGAMES (NUNCA DUPLICAR O JOGADOR)
-  // O ProftGames cria um registro por user_code único.
-  const stableUserCode = String(profile.email || userIdentifier || profile.id).trim().toLowerCase();
-
-  if (!PROFT_CONFIG.agentToken || !PROFT_CONFIG.secretKey) {
-    return res.status(500).json({ status: false, error: 'Credenciais da provedora ProftGames não configuradas no servidor' });
-  }
+  // 4. user_code 100% estável: sempre o e-mail em minúsculas (ou ID se não houver e-mail)
+  // Assim a ProftGames encontra exatamente a mesma linha quando chamar /proftgames/gold_api/user_balance!
+  const stableUserCode = String(profile.email || profile.id).trim().toLowerCase();
 
   const payload = {
     agentToken: PROFT_CONFIG.agentToken,
@@ -159,15 +132,15 @@ export default async function handler(req, res) {
 
     const data = await response.json().catch(() => ({}));
 
-    // Conforme protocolo ProftGames: só prossegue se status === 1 E houver launch_url real
     if (Number(data.status) === 1 && data.launch_url) {
       return res.status(200).json({
         status: true,
         gameUrl: data.launch_url,
+        balance: saldoReal,
+        user_code: stableUserCode,
       });
     }
 
-    console.warn('[PROFT GATEWAY RECUSADO]:', data);
     return res.status(200).json({
       status: false,
       error: data.message || data.msg || 'Jogo indisponível no momento na provedora.',

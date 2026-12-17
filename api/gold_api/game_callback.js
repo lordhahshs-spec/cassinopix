@@ -96,15 +96,19 @@ export default async function handler(req, res) {
       });
     }
 
-    let q = supabaseAdmin.from('profiles').select('id, balance, email');
     const cleanUser = userCode.toLowerCase().trim();
-    if (cleanUser.includes('@')) {
-      q = q.eq('email', cleanUser);
-    } else {
-      q = q.or(`id.eq.${userCode},email.eq.${cleanUser}`);
-    }
+    let profile = null;
+    let profError = null;
 
-    const { data: profile, error: profError } = await q.maybeSingle();
+    if (cleanUser.includes('@')) {
+      const resProf = await supabaseAdmin.from('profiles').select('id, balance, email').ilike('email', cleanUser).maybeSingle();
+      profile = resProf.data;
+      profError = resProf.error;
+    } else {
+      const resProf = await supabaseAdmin.from('profiles').select('id, balance, email').eq('id', userCode).maybeSingle();
+      profile = resProf.data;
+      profError = resProf.error;
+    }
 
     if (profError || !profile) {
       console.warn(`[PROFT GAME_CALLBACK: JOGADOR INEXISTENTE] user_code=${userCode}`);

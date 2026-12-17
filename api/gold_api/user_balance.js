@@ -1,7 +1,6 @@
 import { supabaseAdmin, PROFT_CONFIG } from '../_lib.js';
 
 export default async function handler(req, res) {
-  // CORS Headers
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
@@ -10,7 +9,6 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
-  // Ping de saúde GET pelo painel ProftGames
   if (req.method === 'GET') {
     return res.status(200).json({
       status: 1,
@@ -23,7 +21,6 @@ export default async function handler(req, res) {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const queryParams = req.query || {};
 
-    // 1. Validação de Segurança do Agente ProftGames (quando enviado secretKey)
     const agentSecretReceived = String(body.agent_secret || queryParams.agent_secret || body.secretKey || queryParams.secretKey || '').trim();
     if (PROFT_CONFIG.secretKey && agentSecretReceived && agentSecretReceived !== PROFT_CONFIG.secretKey) {
       return res.status(200).json({
@@ -36,7 +33,6 @@ export default async function handler(req, res) {
     }
 
     const userCode = String(body.user_code || queryParams.user_code || body.user_id || queryParams.user_id || '').trim();
-
     if (!userCode) {
       return res.status(200).json({
         status: 0,
@@ -47,18 +43,18 @@ export default async function handler(req, res) {
       });
     }
 
-    // 2. Busca perfil do usuário exclusivamente em profiles no Supabase (Fonte Única da Verdade)
-    let q = supabaseAdmin.from('profiles').select('id, balance, email, is_banned');
-    const cleanUser = userCode.toLowerCase().trim();
+    const cleanUser = userCode.toLowerCase();
+    let profile = null;
+
     if (cleanUser.includes('@')) {
-      q = q.eq('email', cleanUser);
+      const { data } = await supabaseAdmin.from('profiles').select('id, balance, email, is_banned').ilike('email', cleanUser).maybeSingle();
+      profile = data;
     } else {
-      q = q.or(`id.eq.${userCode},email.eq.${cleanUser}`);
+      const { data } = await supabaseAdmin.from('profiles').select('id, balance, email, is_banned').eq('id', userCode).maybeSingle();
+      profile = data;
     }
 
-    const { data: profile, error } = await q.maybeSingle();
-
-    if (error || !profile) {
+    if (!profile) {
       return res.status(200).json({
         status: 0,
         msg: 'INVALID_USER',
@@ -78,11 +74,7 @@ export default async function handler(req, res) {
       });
     }
 
-    const saldo = profile?.balance !== undefined && profile?.balance !== null
-      ? Number(profile.balance)
-      : 0.00;
-
-    const saldoFormatado = Number(Math.max(0, saldo).toFixed(2));
+    const saldoFormatado = Number(Math.max(0, Number(profile.balance || 0)).toFixed(2));
 
     return res.status(200).json({
       status: 1,

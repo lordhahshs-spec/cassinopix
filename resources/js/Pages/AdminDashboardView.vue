@@ -667,8 +667,9 @@ function openMyBalanceModal() {
     editingBalanceUser.value = found;
     newBalanceValue.value = Number(found.balance || 0);
   } else {
+    const rawId = auth.profile?.id || auth.user?.id || '00000000-0000-4000-8000-000000000001';
     editingBalanceUser.value = {
-      id: auth.profile?.id || auth.user?.id || 'supreme-owner-leonardo-gomes',
+      id: rawId === 'supreme-owner-leonardo-gomes' ? '00000000-0000-4000-8000-000000000001' : rawId,
       name: auth.profile?.name || 'Leonardo Gomes (Admin)',
       email: myEmail,
       balance: Number(auth.balance || 0),
@@ -685,14 +686,16 @@ async function saveBalanceAdjustment() {
   try {
     const adjusted = Math.max(0, Number(newBalanceValue.value || 0));
     const token = auth.session?.access_token || localStorage.getItem('supabase_token') || 'supreme-token';
+    const targetId = editingBalanceUser.value.id;
+    const targetEmail = (editingBalanceUser.value.email || '').toLowerCase().trim();
 
-    let success = false;
+    let persistedBalance = null;
 
-    // 1. Tenta atualizar via endpoint de API seguro
+    // 1. Tenta atualizar via endpoint de API oficial (que confirma persistência real no banco)
     try {
       const res = await axios.post('/api/admin/adjust_balance', {
-        user_id: editingBalanceUser.value.id,
-        email: editingBalanceUser.value.email,
+        user_id: targetId,
+        email: targetEmail,
         new_balance: adjusted,
         reason: 'Ajuste manual via Painel Administrativo',
       }, {
@@ -700,53 +703,53 @@ async function saveBalanceAdjustment() {
       });
 
       if (res.data?.status) {
-        success = true;
+        persistedBalance = Number(res.data.balance_after);
+      } else if (res.data?.error) {
+        throw new Error(res.data.error);
       }
     } catch (apiErr) {
-      console.warn('Tentando fallback direto no Supabase:', apiErr);
-    }
+      // Se o backend retornou erro explícito de RLS / Permissão (500/403), exibe para não mentir que salvou!
+      if (apiErr.response?.data?.error) {
+        throw new Error(apiErr.response.data.error);
+      }
 
-    // 2. Se a rota serverless não responder (ex: preview sem backend ativo ou erro de rede), atualiza diretamente no Supabase
-    if (!success) {
-      const targetId = editingBalanceUser.value.id;
-      const targetEmail = (editingBalanceUser.value.email || '').toLowerCase().trim();
-
-      let q = supabase.from('profiles').update({
-        balance: adjusted,
-        updated_at: new Date().toISOString(),
+      // Se a rota serverless não existir (ex: preview Vite local), tenta via RPC ou UPDATE com .select()
+      const { data: rpcData, error: rpcErr } = await supabase.rpc('admin_set_balance', {
+        p_target_email: targetEmail,
+        p_target_id: targetId,
+        p_new_balance: adjusted,
       });
 
-      if (targetEmail) {
-        q = q.eq('email', targetEmail);
+      if (!rpcErr && rpcData?.status) {
+        persistedBalance = Number(rpcData.balance);
       } else {
-        q = q.eq('id', targetId);
-      }
+        let q = supabase.from('profiles').update({
+          balance: adjusted,
+          updated_at: new Date().toISOString(),
+        });
+        q = targetEmail ? q.eq('email', targetEmail) : q.eq('id', targetId);
 
-      const { error: supaErr } = await q;
-      if (supaErr) throw supaErr;
-      success = true;
+        const { data: rows, error: supaErr } = await q.select();
+        if (supaErr) throw supaErr;
+        if (!rows || rows.length === 0) {
+          throw new Error('O Supabase bloqueou a gravação (0 linhas salvas por RLS). Rode o SQL 20261217_full_supabase_wallet_setup.sql no SQL Editor do Supabase!');
+        }
+        persistedBalance = Number(rows[0].balance);
+      }
     }
 
-    if (success) {
-      editingBalanceUser.value.balance = adjusted;
-      if (auth.profile) {
-        auth.profile.balance = adjusted;
+    if (persistedBalance !== null) {
+      editingBalanceUser.value.balance = persistedBalance;
+      if (auth.profile && (auth.profile.email?.toLowerCase() === targetEmail || auth.profile.id === targetId)) {
+        auth.profile.balance = persistedBalance;
       }
-      try {
-        const stored = JSON.parse(localStorage.getItem('auth') || '{}');
-        if (stored.profile) {
-          stored.profile.balance = adjusted;
-          localStorage.setItem('auth', JSON.stringify(stored));
-        }
-      } catch (e) {}
-
-      alert(`Saldo atualizado com sucesso para R$ ${adjusted.toFixed(2)}!`);
-      editingBalanceUser.value = null;
       await loadAllData();
       await auth.fetchProfile();
+      alert(`Saldo gravado no Supabase com sucesso: R$ ${persistedBalance.toFixed(2)}!`);
+      editingBalanceUser.value = null;
     }
   } catch (err) {
-    alert('Erro ao atualizar saldo: ' + (err.response?.data?.error || err.message || 'Falha ao salvar'));
+    alert('ATENÇÃO — Saldo NÃO foi gravado no banco:\n\n' + (err.response?.data?.error || err.message || 'Falha ao salvar'));
   } finally {
     savingBalance.value = false;
   }
