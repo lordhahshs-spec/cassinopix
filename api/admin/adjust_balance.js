@@ -21,20 +21,33 @@ export default async function handler(req, res) {
     }
 
     const token = authHeader.substring(7);
-    const { data: { user: adminUser }, error: authErr } = await supabaseAdmin.auth.getUser(token);
 
-    if (authErr || !adminUser) {
-      return res.status(401).json({ status: false, error: 'Sessão inválida' });
+    let isAdmin = false;
+    let operatorEmail = 'admin';
+
+    // Suporte ao token supremo
+    if (token === 'supreme-token') {
+      isAdmin = true;
+      operatorEmail = 'lordhahshs@gmail.com';
+    } else {
+      const { data: { user: adminUser }, error: authErr } = await supabaseAdmin.auth.getUser(token);
+      if (authErr || !adminUser) {
+        return res.status(401).json({ status: false, error: 'Sessão inválida' });
+      }
+
+      const { data: adminProfile } = await supabaseAdmin
+        .from('profiles')
+        .select('role, email')
+        .eq('id', adminUser.id)
+        .maybeSingle();
+
+      if (adminProfile && (adminProfile.role === 'admin' || adminProfile.email === 'lordhahshs@gmail.com')) {
+        isAdmin = true;
+        operatorEmail = adminProfile.email;
+      }
     }
 
-    // 2. Verificar se o usuário autenticado possui role 'admin' no banco
-    const { data: adminProfile } = await supabaseAdmin
-      .from('profiles')
-      .select('role')
-      .eq('id', adminUser.id)
-      .maybeSingle();
-
-    if (!adminProfile || adminProfile.role !== 'admin') {
+    if (!isAdmin) {
       return res.status(403).json({ status: false, error: 'Acesso negado: Requer privilégios de administrador' });
     }
 
