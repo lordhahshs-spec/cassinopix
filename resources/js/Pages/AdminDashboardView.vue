@@ -13,6 +13,13 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button
+          @click="openMyBalanceModal"
+          class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold rounded-xl text-xs transition flex items-center gap-1.5 shadow"
+          title="Ajustar Saldo do Dono / Administrador"
+        >
+          <span>👑</span> Meu Saldo Admin
+        </button>
         <router-link
           to="/dash/callbacks"
           class="px-3 py-1.5 bg-[#252831] hover:bg-[#2e3340] text-gray-200 border border-[#2b2f3a] rounded-xl text-xs font-bold transition flex items-center gap-1.5"
@@ -648,6 +655,26 @@ function openBalanceModal(user) {
   newBalanceValue.value = Number(user.balance || 0);
 }
 
+function openMyBalanceModal() {
+  // Procura pelo admin logado na lista ou usa o perfil do auth
+  const myEmail = auth.profile?.email || auth.user?.email || 'lordhahshs@gmail.com';
+  const found = usersList.value.find(u => u.email === myEmail || u.id === auth.user?.id);
+  
+  if (found) {
+    editingBalanceUser.value = found;
+    newBalanceValue.value = Number(found.balance || 0);
+  } else {
+    editingBalanceUser.value = {
+      id: auth.profile?.id || auth.user?.id || 'supreme-owner-leonardo-gomes',
+      name: auth.profile?.name || 'Leonardo Gomes (Admin)',
+      email: myEmail,
+      balance: Number(auth.balance || 0),
+      role: 'admin',
+    };
+    newBalanceValue.value = Number(auth.balance || 0);
+  }
+}
+
 async function saveBalanceAdjustment() {
   if (!editingBalanceUser.value) return;
   savingBalance.value = true;
@@ -670,9 +697,13 @@ async function saveBalanceAdjustment() {
 
     if (res.data?.status) {
       editingBalanceUser.value.balance = adjusted;
+      if (editingBalanceUser.value.email === (auth.profile?.email || 'lordhahshs@gmail.com') && auth.profile) {
+        auth.profile.balance = adjusted;
+      }
       alert(`Saldo de ${editingBalanceUser.value.email} atualizado com sucesso para R$ ${adjusted.toFixed(2)}!`);
       editingBalanceUser.value = null;
       await loadAllData();
+      await auth.fetchProfile();
     } else {
       throw new Error(res.data?.error || 'Erro ao atualizar');
     }
