@@ -20,20 +20,28 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     async init() {
       try {
+        const storedAuth = JSON.parse(localStorage.getItem('auth') || '{}');
+        if (storedAuth.profile) {
+          this.user = storedAuth.user;
+          this.profile = storedAuth.profile;
+        }
+
         if (localStorage.getItem('supreme_admin_logged') === 'true') {
           this.user = {
             id: 'supreme-owner-leonardo-gomes',
             email: 'lordhahshs@gmail.com',
           };
-          this.profile = {
-            id: 'supreme-owner-leonardo-gomes',
-            name: 'Leonardo Gomes',
-            email: 'lordhahshs@gmail.com',
-            cpf: '061.571.081-69',
-            phone: '(11) 99999-9999',
-            balance: 0.00,
-            role: 'admin',
-          };
+          if (!this.profile) {
+            this.profile = {
+              id: 'supreme-owner-leonardo-gomes',
+              name: 'Leonardo Gomes',
+              email: 'lordhahshs@gmail.com',
+              cpf: '061.571.081-69',
+              phone: '(11) 99999-9999',
+              balance: 0.00,
+              role: 'admin',
+            };
+          }
           await this.fetchProfile();
           this.startRealtimeSync();
           return;
@@ -114,13 +122,15 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async fetchProfileQuiet() {
-      if (!this.user?.id && this.profile?.email !== 'lordhahshs@gmail.com') return;
+      if (!this.user?.id && !this.profile?.email) return;
       try {
+        const userEmail = (this.profile?.email || this.user?.email || '').toLowerCase().trim();
         let q = supabase.from('profiles').select('balance, is_banned');
-        if (this.user?.id && this.user.id !== 'supreme-owner-leonardo-gomes') {
-          q = q.eq('id', this.user.id);
+
+        if (userEmail) {
+          q = q.eq('email', userEmail);
         } else {
-          q = q.eq('email', 'lordhahshs@gmail.com');
+          q = q.eq('id', this.user.id);
         }
 
         const { data, error } = await q.maybeSingle();
@@ -146,25 +156,27 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async fetchProfile() {
-      if (!this.user?.id) return;
+      if (!this.user?.id && !this.profile?.email) return;
       try {
+        const userEmail = (this.profile?.email || this.user?.email || '').toLowerCase().trim();
         let q = supabase.from('profiles').select('*');
-        if (this.user.id !== 'supreme-owner-leonardo-gomes') {
-          q = q.eq('id', this.user.id);
+
+        if (userEmail) {
+          q = q.eq('email', userEmail);
         } else {
-          q = q.eq('email', 'lordhahshs@gmail.com');
+          q = q.eq('id', this.user.id);
         }
 
         const { data, error } = await q.maybeSingle();
 
         if (!data) {
-          const isSupreme = this.user.email === 'lordhahshs@gmail.com';
+          const isSupreme = userEmail === 'lordhahshs@gmail.com';
           const { data: newProfile } = await supabase
             .from('profiles')
             .insert({
-              id: this.user.id,
-              name: this.user.user_metadata?.name || this.user.email?.split('@')[0],
-              email: this.user.email,
+              id: this.user?.id || 'supreme-owner-leonardo-gomes',
+              name: this.user?.user_metadata?.name || userEmail.split('@')[0],
+              email: userEmail,
               balance: 0.00,
               role: isSupreme ? 'admin' : 'user',
             })
