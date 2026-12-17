@@ -22,6 +22,19 @@ export default async function handler(req, res) {
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const queryParams = req.query || {};
+
+    // 1. Validação de Segurança do Agente ProftGames (quando enviado secretKey)
+    const agentSecretReceived = String(body.agent_secret || queryParams.agent_secret || body.secretKey || queryParams.secretKey || '').trim();
+    if (PROFT_CONFIG.secretKey && agentSecretReceived && agentSecretReceived !== PROFT_CONFIG.secretKey) {
+      return res.status(200).json({
+        status: 0,
+        msg: 'INVALID_AGENT',
+        balance: 0.00,
+        user_balance: 0.00,
+        currency: 'BRL',
+      });
+    }
+
     const userCode = String(body.user_code || queryParams.user_code || body.user_id || queryParams.user_id || '').trim();
 
     if (!userCode) {
@@ -34,20 +47,17 @@ export default async function handler(req, res) {
       });
     }
 
-    // Busca perfil do usuário no Supabase para retornar o saldo exato e dinâmico atual
-    let profile = null;
-
-    if (userCode) {
-      if (userCode.includes('@')) {
-        const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('email', userCode).maybeSingle();
-        profile = data;
-      } else {
-        const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('id', userCode).maybeSingle();
-        profile = data;
-      }
+    // 2. Busca perfil do usuário exclusivamente em profiles no Supabase (Fonte Única da Verdade)
+    let q = supabaseAdmin.from('profiles').select('id, balance, email, is_banned');
+    if (userCode.includes('@')) {
+      q = q.eq('email', userCode);
+    } else {
+      q = q.eq('id', userCode);
     }
 
-    if (!profile) {
+    const { data: profile, error } = await q.maybeSingle();
+
+    if (error || !profile) {
       return res.status(200).json({
         status: 0,
         msg: 'INVALID_USER',
@@ -57,23 +67,21 @@ export default async function handler(req, res) {
       });
     }
 
-    let saldo = profile?.balance !== undefined && profile?.balance !== null
-      ? Number(profile.balance)
-      : 0.00;
-
-    const saldoFormatado = Number(Math.max(0, saldo).toFixed(2));
-
-    console.log(`[PROFT USER_BALANCE] user_code=${userCode} id=${profile?.id} email=${profile?.email} balance=${saldoFormatado}`);
-
-    if (saldoFormatado <= 0) {
+    if (profile.is_banned) {
       return res.status(200).json({
         status: 0,
-        msg: 'INSUFFICIENT_USER_FUNDS',
+        msg: 'USER_BANNED',
         balance: 0.00,
         user_balance: 0.00,
         currency: 'BRL',
       });
     }
+
+    const saldo = profile?.balance !== undefined && profile?.balance !== null
+      ? Number(profile.balance)
+      : 0.00;
+
+    const saldoFormatado = Number(Math.max(0, saldo).toFixed(2));
 
     return res.status(200).json({
       status: 1,

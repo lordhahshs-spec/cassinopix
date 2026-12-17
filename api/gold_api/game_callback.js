@@ -24,18 +24,27 @@ export default async function handler(req, res) {
     const queryParams = req.query || {};
 
     // 1. Validação de Segurança do Agente ProftGames
-    // Conforme protocolo ProftGames: Respostas com status 200 e msg 'INVALID_AGENT' são o padrão aceito pelos validadores
-    const agentSecretReceived = String(body.agent_secret || queryParams.agent_secret || body.secretKey || queryParams.secretKey || '').trim();
+    // Formato validado no ecossistema da ProftGames: HTTP 200 com status 0 e msg INVALID_AGENT
+    const agentSecretReceived = String(
+      body.agent_secret || queryParams.agent_secret || body.secretKey || queryParams.secretKey || ''
+    ).trim();
+
     if (!agentSecretReceived || (PROFT_CONFIG.secretKey && agentSecretReceived !== PROFT_CONFIG.secretKey)) {
       console.warn('[PROFT CALLBACK RECUSADO: AGENT SECRET AUSENTE OU INVALIDO]');
-      return res.status(200).json({ status: 0, msg: 'INVALID_AGENT', balance: 0.00, user_balance: 0.00, currency: 'BRL' });
+      return res.status(200).json({
+        status: 0,
+        msg: 'INVALID_AGENT',
+        balance: 0.00,
+        user_balance: 0.00,
+        currency: 'BRL',
+      });
     }
 
-    // ProftGames envia campos ou no body ou no query ou aninhado em slot / game
+    // Campos podem vir no root ou agrupados em slot / game
     const userCode = String(body.user_code || queryParams.user_code || body.user_id || queryParams.user_id || '').trim();
     const slot = body.slot || body.game || {};
-    
-    // 2. VALIDAÇÃO RIGOROSA DE VALORES (Sem higienização cega ou coerção de dados corrompidos)
+
+    // 2. VALIDAÇÃO RIGOROSA DE VALORES NUMÉRICOS
     const rawBet = slot.bet !== undefined ? slot.bet :
       (body.bet !== undefined ? body.bet :
       (slot.bet_amount !== undefined ? slot.bet_amount :
@@ -51,7 +60,7 @@ export default async function handler(req, res) {
     const bet = Number(rawBet);
     const win = Number(rawWin);
 
-    // Rejeição estrita de valores inválidos (Negativos, NaN, Infinity, tipos não numéricos)
+    // Rejeição estrita de valores inválidos (Negativos, NaN, Infinity, não numéricos)
     if (isNaN(bet) || isNaN(win) || !isFinite(bet) || !isFinite(win) || bet < 0 || win < 0) {
       console.warn(`[PROFT CALLBACK VALOR INVALIDO] bet=${rawBet} win=${rawWin}`);
       return res.status(200).json({
@@ -63,23 +72,40 @@ export default async function handler(req, res) {
       });
     }
 
-    // Identificador único da transação conforme doc ProftGames
+    // Identificador único da transação
     const txnId = String(slot.txn_id || body.txn_id || body.transaction_id || slot.transaction_id || '').trim();
-
-    // Localizar jogador no banco de dados Supabase (sem fallback para administrador)
-    let profile = null;
-
-    if (userCode) {
-      if (userCode.includes('@')) {
-        const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('email', userCode).maybeSingle();
-        profile = data;
-      } else {
-        const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('id', userCode).maybeSingle();
-        profile = data;
-      }
+    if (!txnId) {
+      console.warn('[PROFT CALLBACK: TXN_ID INVALIDO OU AUSENTE]');
+      return res.status(200).json({
+        status: 0,
+        msg: 'INVALID_TRANSACTION_ID',
+        balance: 0.00,
+        user_balance: 0.00,
+        currency: 'BRL',
+      });
     }
 
-    if (!profile) {
+    // 3. Localizar jogador na carteira oficial (profiles do Supabase) - NUNCA fallback para admin
+    if (!userCode) {
+      return res.status(200).json({
+        status: 0,
+        msg: 'INVALID_USER',
+        balance: 0.00,
+        user_balance: 0.00,
+        currency: 'BRL',
+      });
+    }
+
+    let q = supabaseAdmin.from('profiles').select('id, balance, email');
+    if (userCode.includes('@')) {
+      q = q.eq('email', userCode);
+    } else {
+      q = q.eq('id', userCode);
+    }
+
+    const { data: profile, error: profError } = await q.maybeSingle();
+
+    if (profError || !profile) {
       console.warn(`[PROFT GAME_CALLBACK: JOGADOR INEXISTENTE] user_code=${userCode}`);
       return res.status(200).json({
         status: 0,
@@ -90,24 +116,17 @@ export default async function handler(req, res) {
       });
     }
 
-    let saldoAtual = profile?.balance !== undefined && profile?.balance !== null
+    const saldoAtual = profile.balance !== undefined && profile.balance !== null
       ? Number(profile.balance)
       : 0.00;
 
-    // Validação estrita de txnId obrigatório
-    if (!txnId) {
-      console.warn('[PROFT CALLBACK: TXN_ID INVALIDO OU AUSENTE]');
-      return res.status(200).json({ status: 1, msg: 'INVALID_TRANSACTION_ID', balance: saldoAtual, user_balance: saldoAtual, currency: 'BRL' });
-    }
-
-    // 3. EXECUÇÃO EXCLUSIVAMENTE VIA RPC ATÔMICA OFICIAL (process_proft_bet)
-    // Nenhuma aposta pode ser processada via SELECT+UPDATE vulnerável. Se a RPC não existir ou falhar,
-    // a transação não é alterada e é reconciliada estritamente pelo txn_id.
+    // 4. EXECUÇÃO EXCLUSIVAMENTE VIA RPC ATÔMICA POSTGRESQL (process_proft_bet)
+    // Sem SELECT + UPDATE independente no JS.
     let novoSaldo = null;
 
     try {
       const { data: rpcResult, error: rpcError } = await supabaseAdmin.rpc('process_proft_bet', {
-        p_user_id: profile.id,
+        p_user_id: String(profile.id),
         p_txn_id: txnId,
         p_bet: bet,
         p_win: win,
@@ -130,9 +149,18 @@ export default async function handler(req, res) {
 
         if (rpcResult.status === 'SUCCESS') {
           novoSaldo = Number(rpcResult.balance);
+        } else {
+          console.error('[RPC STATUS UNEXPECTED]:', rpcResult);
+          return res.status(200).json({
+            status: 0,
+            msg: rpcResult.msg || 'TRANSACTION_PROCESSING_ERROR',
+            txn_id: txnId,
+            balance: saldoAtual,
+            user_balance: saldoAtual,
+            currency: 'BRL',
+          });
         }
       } else {
-        // Se a RPC retornou erro SQL, timeout ou falha de rede:
         console.error('[RPC Error / Timeout]:', rpcError);
 
         // RECONCILIAÇÃO SEGURA: Verifica se a transação chegou a ser gravada no banco
@@ -140,15 +168,14 @@ export default async function handler(req, res) {
           .from('orders')
           .select('balance_after')
           .eq('transaction_id', txnId)
-          .eq('user_id', profile.id)
+          .eq('user_id', String(profile.id))
           .maybeSingle();
 
         if (reconciledTxn) {
           novoSaldo = Number(reconciledTxn.balance_after);
           console.log(`[RECONCILIACAO SUCESSO] txnId=${txnId} recuperado de orders com saldo=${novoSaldo}`);
         } else {
-          // A RPC não existe ou não completou: NUNCA faz UPDATE paralelo sem transação
-          console.error(`[RPC INDISPONIVEL OU INCOMPLETA]: Impossível processar txnId=${txnId} sem RPC oficial.`);
+          // A RPC falhou e não foi persistida: interrompe movimentação e retorna erro sem inventar sucesso
           return res.status(200).json({
             status: 0,
             msg: 'TRANSACTION_PROCESSING_ERROR',
@@ -166,7 +193,7 @@ export default async function handler(req, res) {
         .from('orders')
         .select('balance_after')
         .eq('transaction_id', txnId)
-        .eq('user_id', profile.id)
+        .eq('user_id', String(profile.id))
         .maybeSingle();
 
       if (reconciledTxn) {
@@ -183,9 +210,6 @@ export default async function handler(req, res) {
       }
     }
 
-    console.log(`[PROFT GAME_CALLBACK SUCCESS] user=${profile.email} saldoAntes=${saldoAtual} bet=${bet} win=${win} novoSaldo=${novoSaldo} txnId=${txnId}`);
-
-    // Retorna para o motor da ProftGames o novo saldo calculado com precisão numérica
     return res.status(200).json({
       status: 1,
       msg: 'SUCCESS',
@@ -195,10 +219,10 @@ export default async function handler(req, res) {
       currency: 'BRL',
     });
   } catch (err) {
-    console.error('[ProftGames game_callback error]:', err);
-    return res.status(200).json({
-      status: 1,
-      msg: 'SUCCESS',
+    console.error('[ProftGames game_callback unhandled error]:', err);
+    return res.status(500).json({
+      status: 0,
+      msg: 'INTERNAL_SERVER_ERROR',
       balance: 0.00,
       user_balance: 0.00,
       currency: 'BRL',

@@ -103,28 +103,25 @@ async function loadRealGame() {
     const userBalance = Number(auth.balance || 0);
 
     // 1. Tenta obter a launch_url gerada pela API oficial da ProftGames (POST com credenciais)
+    const token = auth.session?.access_token;
+    const headers = token ? { Authorization: `Bearer ${token}` } : {};
+
     const res = await axios.post('/api/games/launch', {
       game_code: gameSlug,
       provider_code: provCode,
       user_code: userIdentifier,
-      user_balance: userBalance,
-    });
+    }, { headers });
 
     if (res.data?.gameUrl) {
       gameLaunchUrl.value = res.data.gameUrl;
     } else if (res.data?.launch_url) {
       gameLaunchUrl.value = res.data.launch_url;
     } else {
-      // 2. Fallback caso a API retorne objeto sem url
       throw new Error(res.data?.error || 'URL da sessão não retornada');
     }
   } catch (err) {
-    console.warn('Tentando fallback direto de inicialização:', err);
-    // Se o POST direto falhar, usa a URL direta de inicialização da ProftGames com o saldo real do usuário
-    const provCode = getProviderCode(gameSlug);
-    const userBalance = Number(auth.balance || 0);
-    const userIdentifier = auth.user?.email || (auth.user?.id ? String(auth.user.id) : '1');
-    gameLaunchUrl.value = `https://proftgames.com/gateway.php?provider=${encodeURIComponent(provCode)}&game=${encodeURIComponent(gameSlug)}&token=d5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74&lang=pt&currency=BRL&user_balance=${encodeURIComponent(userBalance)}&user_code=${encodeURIComponent(userIdentifier)}`;
+    console.error('Erro ao inicializar sessão de jogo:', err);
+    errorMessage.value = err.response?.data?.error || err.message || 'Falha ao conectar com o provedor.';
   } finally {
     loadingGame.value = false;
   }

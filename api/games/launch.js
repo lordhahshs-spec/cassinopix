@@ -9,48 +9,80 @@ export default async function handler(req, res) {
     return res.status(200).end();
   }
 
-  const query = req.query || {};
+  if (req.method !== 'POST') {
+    return res.status(405).json({ status: false, error: 'Method not allowed' });
+  }
+
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  const query = req.query || {};
 
-  const gameCode = body.game_code || query.game_code || query.id || 'fortune-tiger';
+  const gameCode = body.game_code || query.game_code || query.id;
+  if (!gameCode) {
+    return res.status(400).json({ status: false, error: 'game_code obrigatório' });
+  }
+
   const providerCode = body.provider_code || query.provider_code || (
-    gameCode.startsWith('vs') ? 'PRAGMATICGS' : 'PGSOFT'
+    String(gameCode).startsWith('vs') ? 'PRAGMATICGS' : 'PGSOFT'
   );
-  const userCode = String(body.user_code || query.user_code || '1');
 
-  // Prioriza o saldo vindo do body caso enviado, ou busca no Supabase
-  let saldo = body.user_balance !== undefined && body.user_balance !== null ? Number(body.user_balance) : null;
-
-  if (saldo === null || isNaN(saldo)) {
-    if (userCode) {
-      let q = supabaseAdmin.from('profiles').select('balance');
-      if (userCode.includes('@')) {
-        q = q.eq('email', userCode);
-      } else {
-        q = q.eq('id', userCode);
+  // 1. Identificar e autenticar jogador
+  // Prioriza o header Authorization (Bearer token do Supabase) se fornecido
+  let authenticatedUserId = null;
+  const authHeader = req.headers.authorization || '';
+  if (authHeader.startsWith('Bearer ')) {
+    const token = authHeader.substring(7);
+    try {
+      const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
+      if (!error && user) {
+        authenticatedUserId = user.id;
       }
-      const { data: prof } = await q.maybeSingle();
-      if (prof?.balance !== undefined && prof?.balance !== null) {
-        saldo = Math.max(0, Number(prof.balance));
-      } else {
-        saldo = 0.00;
-      }
-    } else {
-      saldo = 0.00;
+    } catch (e) {
+      console.warn('[Launch Auth Bearer Check Error]:', e);
     }
   }
 
-  // Garantir precisão de 2 casas decimais e não negativo
-  saldo = Number(Math.max(0, Number(saldo || 0)).toFixed(2));
+  // Se não foi identificado pelo token, usa o user_code enviado
+  const userIdentifier = authenticatedUserId || String(body.user_code || query.user_code || '').trim();
+
+  if (!userIdentifier) {
+    return res.status(401).json({ status: false, error: 'Jogador não autenticado' });
+  }
+
+  // 2. Consulta profiles.balance DIRETAMENTE no Supabase (Fonte Única da Verdade)
+  let q = supabaseAdmin.from('profiles').select('id, email, balance, is_banned');
+  if (userIdentifier.includes('@')) {
+    q = q.eq('email', userIdentifier);
+  } else {
+    q = q.eq('id', userIdentifier);
+  }
+
+  const { data: profile, error: profError } = await q.maybeSingle();
+
+  if (profError || !profile) {
+    return res.status(404).json({ status: false, error: 'Perfil do jogador não encontrado' });
+  }
+
+  if (profile.is_banned) {
+    return res.status(403).json({ status: false, error: 'Conta suspensa' });
+  }
+
+  // 3. Saldo real extraído de profiles.balance com precisão monetária (nunca mock, nunca fixo)
+  const saldoReal = Number(Math.max(0, Number(profile.balance || 0)).toFixed(2));
+  // Identificador de sessão estável: sempre o ID único do perfil
+  const stableUserCode = String(profile.id);
+
+  if (!PROFT_CONFIG.agentToken || !PROFT_CONFIG.secretKey) {
+    return res.status(500).json({ status: false, error: 'Credenciais da provedora ProftGames não configuradas no servidor' });
+  }
 
   const payload = {
     agentToken: PROFT_CONFIG.agentToken,
     secretKey: PROFT_CONFIG.secretKey,
-    user_code: String(userCode),
+    user_code: stableUserCode,
     game_type: 'slot',
     provider_code: providerCode,
     game_code: String(gameCode),
-    user_balance: saldo,
+    user_balance: saldoReal,
     lang: 'pt',
     currency: 'BRL',
   };
@@ -75,28 +107,11 @@ export default async function handler(req, res) {
       });
     }
 
-    // Se a resposta oficial retornou erro (ex: msg / message de erro do provedor), NUNCA abre jogo cego
-    if (data.msg || data.message || Number(data.status) === 0) {
-      console.warn('[PROFT GATEWAY RECUSADO]:', data);
-      return res.status(200).json({
-        status: false,
-        error: data.message || data.msg || 'Jogo indisponível no momento na provedora.',
-        data,
-      });
-    }
-
-    if (data.launch_url) {
-      return res.status(200).json({
-        status: true,
-        gameUrl: data.launch_url,
-      });
-    }
-
+    console.warn('[PROFT GATEWAY RECUSADO]:', data);
     return res.status(200).json({
       status: false,
-      error: 'Falha ao gerar sessão na provedora.',
+      error: data.message || data.msg || 'Jogo indisponível no momento na provedora.',
       data,
-    });
     });
   } catch (err) {
     console.error('[Launch error]:', err);

@@ -41,15 +41,15 @@ trait ProftGamesTrait
         $token = trim((string)($a['proftgames_token'] ?? ''));
         $secret = trim((string)($a['proftgames_secret'] ?? ''));
 
-        // Fallback para credenciais configuradas caso o banco ainda não as tenha gravado
+        // Configuração via variáveis de ambiente oficiais
         if (empty($code)) {
-            $code = env('PROFTGAMES_CODE', 'PLAYBOT');
+            $code = env('PROFTGAMES_CODE', env('PROFTGAMES_AGENT_CODE', ''));
         }
         if (empty($token)) {
-            $token = env('PROFTGAMES_TOKEN', 'd5856ba7470eab6b85cb1b3fce4580d229e222da18e3fb74');
+            $token = env('PROFTGAMES_TOKEN', '');
         }
         if (empty($secret)) {
-            $secret = env('PROFTGAMES_SECRET', 'e1eb4ce5f135d9499f6228843bb256a74c38dc2520718e0ac4384ecfcca42aee');
+            $secret = env('PROFTGAMES_SECRET', '');
         }
 
         return [
@@ -227,6 +227,7 @@ trait ProftGamesTrait
                 }
 
                 $type = $win > 0 ? 'win' : 'bet';
+                $changeBonus = 'balance';
 
                 Order::create([
                     'user_id'        => $user->id,
