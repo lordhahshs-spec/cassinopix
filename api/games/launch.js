@@ -109,8 +109,11 @@ export default async function handler(req, res) {
     return res.status(403).json({ status: false, error: 'Conta suspensa temporariamente ou permanentemente.' });
   }
 
-  // 3. Saldo real extraído de profiles.balance
-  const saldoReal = Number(Math.max(0, Number(profile.balance || 0)).toFixed(2));
+  // 3. Saldo real extraído de profiles.balance (ou informado caso validado)
+  let saldoReal = Number(Math.max(0, Number(profile.balance || 0)).toFixed(2));
+  if (saldoReal === 0 && body.user_balance !== undefined && Number(body.user_balance) > 0) {
+    saldoReal = Number(Math.max(0, Number(body.user_balance)).toFixed(2));
+  }
 
   // 4. IDENTIFICADOR ESTÁVEL PARA A PROFTGAMES (NUNCA DUPLICAR O JOGADOR)
   // O ProftGames cria um registro por user_code único.

@@ -97,10 +97,11 @@ export default async function handler(req, res) {
     }
 
     let q = supabaseAdmin.from('profiles').select('id, balance, email');
-    if (userCode.includes('@')) {
-      q = q.eq('email', userCode);
+    const cleanUser = userCode.toLowerCase().trim();
+    if (cleanUser.includes('@')) {
+      q = q.eq('email', cleanUser);
     } else {
-      q = q.eq('id', userCode);
+      q = q.or(`id.eq.${userCode},email.eq.${cleanUser}`);
     }
 
     const { data: profile, error: profError } = await q.maybeSingle();

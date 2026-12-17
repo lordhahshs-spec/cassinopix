@@ -101,6 +101,7 @@ async function loadRealGame() {
     const provCode = getProviderCode(gameSlug);
     // Identificador estável padronizado: email em minúsculas ou UUID do id
     const userIdentifier = (auth.profile?.email || auth.user?.email || auth.user?.id || '').toLowerCase().trim();
+    const currentBalance = Number(auth.balance || auth.profile?.balance || 0);
 
     // 1. Tenta obter a launch_url gerada pela API oficial da ProftGames (POST com credenciais)
     const token = auth.session?.access_token;
@@ -110,6 +111,7 @@ async function loadRealGame() {
       game_code: gameSlug,
       provider_code: provCode,
       user_code: userIdentifier,
+      user_balance: currentBalance,
     }, { headers });
 
     if (res.data?.gameUrl) {
