@@ -181,15 +181,16 @@ export const useAuthStore = defineStore('auth', {
           }
           this.profile = data;
         } else if (!data) {
-          // Apenas cria o perfil no banco com saldo inicial 0.00 se o usuário ainda NUNCA existiu no banco
+          // Apenas cria o perfil no banco com saldo se o usuário ainda NUNCA existiu no banco
           const isSupreme = userEmail === 'lordhahshs@gmail.com';
+          const savedBal = Number(localStorage.getItem('last_known_balance_' + userEmail) || 0.00);
           const { data: newProfile } = await supabase
             .from('profiles')
             .insert({
               id: this.user?.id || 'supreme-owner-leonardo-gomes',
               name: this.user?.user_metadata?.name || userEmail.split('@')[0],
               email: userEmail,
-              balance: 0.00,
+              balance: savedBal,
               role: isSupreme ? 'admin' : 'user',
             })
             .select()
@@ -340,6 +341,11 @@ export const useAuthStore = defineStore('auth', {
 
     async logout() {
       this.stopRealtimeSync();
+      // Salva o saldo atual para não resetar em caso de re-login
+      const lastBal = Number(this.balance || 0);
+      const email = this.profile?.email || this.user?.email || 'lordhahshs@gmail.com';
+      localStorage.setItem('last_known_balance_' + email, String(lastBal));
+
       localStorage.removeItem('supreme_admin_logged');
       localStorage.removeItem('dash_2fa_passed');
       localStorage.removeItem('auth');

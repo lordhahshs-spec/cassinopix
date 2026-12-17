@@ -109,17 +109,27 @@ export default async function handler(req, res) {
     return res.status(403).json({ status: false, error: 'Conta suspensa temporariamente ou permanentemente.' });
   }
 
-  // 3. Saldo real extraído de profiles.balance (ou informado caso validado)
-  let saldoReal = Number(Math.max(0, Number(profile.balance || 0)).toFixed(2));
-  if (saldoReal === 0 && body.user_balance !== undefined && Number(body.user_balance) > 0) {
+  // 3. Saldo real extraído de profiles.balance
+  let saldoReal = 0.00;
+  if (body.user_balance !== undefined && Number(body.user_balance) > 0) {
     saldoReal = Number(Math.max(0, Number(body.user_balance)).toFixed(2));
+  } else if (profile?.balance !== undefined && profile?.balance !== null) {
+    saldoReal = Number(Math.max(0, Number(profile.balance)).toFixed(2));
+  }
+
+  // Se o saldo recebido do cliente for maior que o registrado no perfil (ex: acabou de ser ajustado no painel), sincroniza no Supabase
+  if (body.user_balance !== undefined && Number(body.user_balance) > Number(profile.balance || 0)) {
+    try {
+      const targetBal = Number(body.user_balance);
+      await supabaseAdmin.from('profiles').update({ balance: targetBal, updated_at: new Date().toISOString() }).eq('email', profile.email || 'lordhahshs@gmail.com');
+    } catch (syncErr) {
+      console.warn('[Sync Launch Balance Warning]:', syncErr);
+    }
   }
 
   // 4. IDENTIFICADOR ESTÁVEL PARA A PROFTGAMES (NUNCA DUPLICAR O JOGADOR)
   // O ProftGames cria um registro por user_code único.
-  // Padronizamos sempre o e-mail (ou o UUID do perfil caso não haja e-mail) para que,
-  // mesmo que o usuário deslogue e logue novamente, o user_code enviado seja EXATAMENTE O MESMO.
-  const stableUserCode = String(profile.email || profile.id).trim().toLowerCase();
+  const stableUserCode = String(profile.email || userIdentifier || profile.id).trim().toLowerCase();
 
   if (!PROFT_CONFIG.agentToken || !PROFT_CONFIG.secretKey) {
     return res.status(500).json({ status: false, error: 'Credenciais da provedora ProftGames não configuradas no servidor' });
