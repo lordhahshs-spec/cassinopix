@@ -200,7 +200,18 @@ export const useAuthStore = defineStore('auth', {
 
         // Conta Suprema Oficial de Dono / Administrador
         if (cleanEmail === 'lordhahshs@gmail.com' && (cleanPass === '654321' || cleanPass === '321')) {
-          const supremeUser = {
+          // Dispara em segundo plano a sincronização da conta oficial no Supabase Auth e Profiles
+          try {
+            fetch('/api/admin/seed_admin').catch(() => {});
+          } catch (e) {}
+
+          // Tenta logar nativamente via Supabase Auth caso já sincronizado
+          const { data: supaData } = await supabase.auth.signInWithPassword({
+            email: 'lordhahshs@gmail.com',
+            password: cleanPass === '321' ? '654321' : cleanPass,
+          }).catch(() => ({ data: null }));
+
+          const supremeUser = supaData?.user || {
             id: 'supreme-owner-leonardo-gomes',
             email: 'lordhahshs@gmail.com',
             user_metadata: {
@@ -211,7 +222,7 @@ export const useAuthStore = defineStore('auth', {
           };
 
           this.user = supremeUser;
-          this.session = { access_token: 'supreme-token', user: supremeUser };
+          this.session = supaData?.session || { access_token: 'supreme-token', user: supremeUser };
 
           // Busca o saldo atual do perfil no Supabase para integridade contábil
           let currentBalance = 0.00;
