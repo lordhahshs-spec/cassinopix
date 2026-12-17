@@ -54,22 +54,40 @@ export default async function handler(req, res) {
     // 3. Validar payload do ajuste
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
     const targetUserId = String(body.user_id || '').trim();
+    const targetEmail = String(body.email || '').trim().toLowerCase();
     const newBalance = Number(body.new_balance);
     const reason = String(body.reason || 'Ajuste manual via Painel Administrativo').trim();
 
-    if (!targetUserId || isNaN(newBalance) || !isFinite(newBalance) || newBalance < 0) {
+    if ((!targetUserId && !targetEmail) || isNaN(newBalance) || !isFinite(newBalance) || newBalance < 0) {
       return res.status(400).json({ status: false, error: 'user_id ou new_balance inválidos' });
     }
 
-    // 4. Buscar saldo anterior
-    const { data: targetProfile, error: targetErr } = await supabaseAdmin
-      .from('profiles')
-      .select('id, balance, email')
-      .eq('id', targetUserId)
-      .maybeSingle();
+    // 4. Buscar saldo anterior por ID ou Email
+    let targetProfile = null;
+    if (targetEmail) {
+      const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('email', targetEmail).maybeSingle();
+      targetProfile = data;
+    }
+    if (!targetProfile && targetUserId) {
+      const { data } = await supabaseAdmin.from('profiles').select('id, balance, email').eq('id', targetUserId).maybeSingle();
+      targetProfile = data;
+    }
 
-    if (targetErr || !targetProfile) {
-      return res.status(404).json({ status: false, error: 'Usuário alvo não encontrado' });
+    // Se o alvo for o dono/admin e ainda não existir linha na tabela profiles, cria imediatamente
+    if (!targetProfile && (targetEmail === 'lordhahshs@gmail.com' || targetUserId === 'supreme-owner-leonardo-gomes')) {
+      const { data: created } = await supabaseAdmin.from('profiles').upsert({
+        id: targetUserId || 'supreme-owner-leonardo-gomes',
+        name: 'Leonardo Gomes',
+        email: 'lordhahshs@gmail.com',
+        balance: 0.00,
+        role: 'admin',
+        updated_at: new Date().toISOString(),
+      }).select().single();
+      targetProfile = created;
+    }
+
+    if (!targetProfile) {
+      return res.status(404).json({ status: false, error: 'Usuário alvo não encontrado na tabela profiles' });
     }
 
     const previousBalance = Number(targetProfile.balance || 0);
