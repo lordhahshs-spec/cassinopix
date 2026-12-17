@@ -288,43 +288,12 @@ export const useAuthStore = defineStore('auth', {
     },
 
     async addBalance(amount) {
-      if (!this.user?.id) return;
-      const newBal = (Number(this.balance) || 0) + Number(amount);
-      if (this.profile) this.profile.balance = newBal;
-
-      try {
-        await supabase
-          .from('profiles')
-          .update({ balance: newBal, updated_at: new Date().toISOString() })
-          .eq('id', this.user.id);
-
-        // Registrar na tabela de depósitos
-        await supabase.from('deposits').insert({
-          user_id: this.user.id,
-          amount: Number(amount),
-          status: 'approved',
-          gateway: 'suitpay',
-        });
-      } catch (err) {
-        console.error('Erro ao atualizar saldo no Supabase:', err);
-      }
+      console.warn('[SECURITY] Operações diretas de saldo pelo frontend foram desativadas.');
     },
 
     async deductBalance(amount) {
-      if (!this.user?.id || this.balance < amount) return false;
-      const newBal = (Number(this.balance) || 0) - Number(amount);
-      if (this.profile) this.profile.balance = newBal;
-
-      try {
-        await supabase
-          .from('profiles')
-          .update({ balance: newBal, updated_at: new Date().toISOString() })
-          .eq('id', this.user.id);
-        return true;
-      } catch (err) {
-        console.error('Erro ao debitar saldo no Supabase:', err);
-        return false;
-      }
+      console.warn('[SECURITY] Operações diretas de saldo pelo frontend foram desativadas.');
+      return false;
     },
   },
 });

@@ -1,0 +1,103 @@
+import { supabaseAdmin } from '../_lib.js';
+
+export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+
+  if (req.method === 'OPTIONS') {
+    return res.status(200).end();
+  }
+
+  if (req.method !== 'POST') {
+    return res.status(405).json({ status: false, error: 'Method not allowed' });
+  }
+
+  try {
+    // 1. Validar autenticação do administrador via JWT Bearer
+    const authHeader = req.headers.authorization || '';
+    if (!authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({ status: false, error: 'Não autorizado: Token ausente' });
+    }
+
+    const token = authHeader.substring(7);
+    const { data: { user: adminUser }, error: authErr } = await supabaseAdmin.auth.getUser(token);
+
+    if (authErr || !adminUser) {
+      return res.status(401).json({ status: false, error: 'Sessão inválida' });
+    }
+
+    // 2. Verificar se o usuário autenticado possui role 'admin' no banco
+    const { data: adminProfile } = await supabaseAdmin
+      .from('profiles')
+      .select('role')
+      .eq('id', adminUser.id)
+      .maybeSingle();
+
+    if (!adminProfile || adminProfile.role !== 'admin') {
+      return res.status(403).json({ status: false, error: 'Acesso negado: Requer privilégios de administrador' });
+    }
+
+    // 3. Validar payload do ajuste
+    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+    const targetUserId = String(body.user_id || '').trim();
+    const newBalance = Number(body.new_balance);
+    const reason = String(body.reason || 'Ajuste manual via Painel Administrativo').trim();
+
+    if (!targetUserId || isNaN(newBalance) || !isFinite(newBalance) || newBalance < 0) {
+      return res.status(400).json({ status: false, error: 'user_id ou new_balance inválidos' });
+    }
+
+    // 4. Buscar saldo anterior
+    const { data: targetProfile, error: targetErr } = await supabaseAdmin
+      .from('profiles')
+      .select('id, balance, email')
+      .eq('id', targetUserId)
+      .maybeSingle();
+
+    if (targetErr || !targetProfile) {
+      return res.status(404).json({ status: false, error: 'Usuário alvo não encontrado' });
+    }
+
+    const previousBalance = Number(targetProfile.balance || 0);
+    const formattedBalance = Number(newBalance.toFixed(2));
+
+    // 5. Atualizar profiles.balance
+    const { error: updateErr } = await supabaseAdmin
+      .from('profiles')
+      .update({
+        balance: formattedBalance,
+        updated_at: new Date().toISOString(),
+      })
+      .eq('id', targetProfile.id);
+
+    if (updateErr) {
+      return res.status(500).json({ status: false, error: 'Erro ao persistir novo saldo' });
+    }
+
+    // 6. Gravar auditoria no histórico de ordens
+    await supabaseAdmin.from('orders').insert({
+      user_id: targetProfile.id,
+      transaction_id: `admin_adj_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+      bet_amount: 0,
+      win_amount: formattedBalance >= previousBalance ? Number((formattedBalance - previousBalance).toFixed(2)) : 0,
+      balance_before: previousBalance,
+      balance_after: formattedBalance,
+      game_code: 'admin_adjustment',
+      providers: 'admin_panel',
+      status: 1,
+      created_at: new Date().toISOString(),
+    });
+
+    return res.status(200).json({
+      status: true,
+      user_id: targetProfile.id,
+      balance_before: previousBalance,
+      balance_after: formattedBalance,
+      reason,
+    });
+  } catch (err) {
+    console.error('[Admin Balance Adjustment Error]:', err);
+    return res.status(500).json({ status: false, error: 'Erro interno ao processar ajuste' });
+  }
+}

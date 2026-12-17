@@ -137,9 +137,8 @@ function copyPixCode() {
 }
 
 function simulatePayment() {
-  auth.addBalance(amount.value);
   pixGenerated.value = false;
   auth.closeDepositModal();
-  alert(`Depósito de R$ ${amount.value.toFixed(2)} aprovado com sucesso!`);
+  alert(`Solicitação PIX de R$ ${amount.value.toFixed(2)} gerada! O saldo será creditado automaticamente assim que o pagamento for confirmado pela instituição bancária.`);
 }
 </script>

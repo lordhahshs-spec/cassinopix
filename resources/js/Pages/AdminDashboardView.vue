@@ -654,22 +654,30 @@ async function saveBalanceAdjustment() {
 
   try {
     const adjusted = Math.max(0, Number(newBalanceValue.value || 0));
-    const { error } = await supabase
-      .from('profiles')
-      .update({
-        balance: adjusted,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', editingBalanceUser.value.id);
+    const token = auth.session?.access_token;
+    if (!token) {
+      alert('Sessão administrativa expirada. Faça login novamente.');
+      return;
+    }
 
-    if (error) throw error;
+    const res = await axios.post('/api/admin/adjust_balance', {
+      user_id: editingBalanceUser.value.id,
+      new_balance: adjusted,
+      reason: 'Ajuste manual via Painel Administrativo',
+    }, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
 
-    editingBalanceUser.value.balance = adjusted;
-    alert(`Saldo de ${editingBalanceUser.value.email} atualizado com sucesso para R$ ${adjusted.toFixed(2)}!`);
-    editingBalanceUser.value = null;
-    await loadAllData();
+    if (res.data?.status) {
+      editingBalanceUser.value.balance = adjusted;
+      alert(`Saldo de ${editingBalanceUser.value.email} atualizado com sucesso para R$ ${adjusted.toFixed(2)}!`);
+      editingBalanceUser.value = null;
+      await loadAllData();
+    } else {
+      throw new Error(res.data?.error || 'Erro ao atualizar');
+    }
   } catch (err) {
-    alert('Erro ao atualizar saldo: ' + err.message);
+    alert('Erro ao atualizar saldo: ' + (err.response?.data?.error || err.message));
   } finally {
     savingBalance.value = false;
   }

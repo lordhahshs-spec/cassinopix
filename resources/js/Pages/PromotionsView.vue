@@ -141,7 +141,7 @@ function spinWheel() {
     wonPrize.value = prizes[prizeIndex];
 
     if (typeof wonPrize.value.value === 'number' && wonPrize.value.value > 0) {
-      auth.addBalance(wonPrize.value.value);
+      alert(`Parabéns! Você ganhou: ${wonPrize.value.text}! O bônus promocional será creditado após validação da promoção.`);
     }
   }, 4100);
 }
