@@ -3,32 +3,52 @@
 -- COPIE E RODE ESTE SCRIPT COMPLETO NO "SQL EDITOR" DO SEU SUPABASE
 -- =========================================================================
 
--- 1. REMOVE POLICIES E FOREIGN KEYS ANTIGAS QUE IMPEDEM AJUSTE DE COLUNAS E BLOQUEIAM SALDO
+-- 1. REMOVE TODAS AS POLICIES E FOREIGN KEYS (INCLUINDO WITHDRAWALS E QUALQUER TABELA LIGADA A PROFILES)
 DO $$
 DECLARE
     pol RECORD;
     con RECORD;
+    col RECORD;
 BEGIN
-    -- Remove todas as policies antigas em profiles, orders e deposits para recriar limpas
+    -- Remove todas as policies em todas as tabelas public que possam depender de id/user_id
     FOR pol IN
         SELECT policyname, tablename
         FROM pg_policies
-        WHERE schemaname = 'public' AND tablename IN ('profiles', 'orders', 'deposits')
+        WHERE schemaname = 'public'
+          AND tablename IN ('profiles', 'orders', 'deposits', 'withdrawals', 'transactions', 'wallets')
     LOOP
         EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', pol.policyname, pol.tablename);
     END LOOP;
 
-    -- Remove foreign keys antigas que travam profiles.id em auth.users ou impedem conversão UUID -> TEXT
+    -- Remove TODAS as foreign keys da tabela profiles OU de QUALQUER tabela que aponte para profiles (ex: withdrawals_user_id_fkey)
     FOR con IN
         SELECT c.conname, t.relname AS tablename
         FROM pg_constraint c
         JOIN pg_class t ON c.conrelid = t.oid
         JOIN pg_namespace n ON t.relnamespace = n.oid
         WHERE n.nspname = 'public'
-          AND t.relname IN ('profiles', 'orders', 'deposits')
           AND c.contype = 'f'
+          AND (
+              t.relname IN ('profiles', 'orders', 'deposits', 'withdrawals')
+              OR c.confrelid = to_regclass('public.profiles')
+          )
     LOOP
         EXECUTE format('ALTER TABLE public.%I DROP CONSTRAINT IF EXISTS %I', con.tablename, con.conname);
+    END LOOP;
+
+    -- Converte qualquer coluna user_id do tipo uuid nas tabelas do schema public para TEXT
+    FOR col IN
+        SELECT table_name, column_name
+        FROM information_schema.columns
+        WHERE table_schema = 'public'
+          AND column_name = 'user_id'
+          AND data_type = 'uuid'
+    LOOP
+        BEGIN
+            EXECUTE format('ALTER TABLE public.%I ALTER COLUMN %I TYPE TEXT USING %I::text', col.table_name, col.column_name, col.column_name);
+        EXCEPTION WHEN OTHERS THEN
+            NULL;
+        END;
     END LOOP;
 END $$;
 
@@ -49,7 +69,6 @@ CREATE TABLE IF NOT EXISTS public.profiles (
     last_login TIMESTAMPTZ DEFAULT NOW()
 );
 
--- Converte id para TEXT (caso a tabela já existisse como UUID) e garante colunas necessárias
 ALTER TABLE public.profiles ALTER COLUMN id TYPE TEXT USING id::text;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS name TEXT;
 ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS email TEXT;
@@ -67,7 +86,6 @@ ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS last_login TIMESTAMPTZ DEFA
 ALTER TABLE public.profiles ALTER COLUMN balance TYPE NUMERIC(20, 2) USING COALESCE(balance, 0)::numeric(20, 2);
 ALTER TABLE public.profiles ALTER COLUMN balance SET DEFAULT 0.00;
 
--- Normaliza e-mails existentes para minúsculas e cria índice único
 UPDATE public.profiles SET email = LOWER(TRIM(email)) WHERE email IS NOT NULL;
 
 DO $$
@@ -121,7 +139,7 @@ EXCEPTION
     WHEN OTHERS THEN NULL;
 END $$;
 
--- 4. GARANTE A TABELA DE DEPÓSITOS
+-- 4. GARANTE AS TABELAS DE DEPÓSITOS E SAQUES (WITHDRAWALS)
 CREATE TABLE IF NOT EXISTS public.deposits (
     id BIGSERIAL PRIMARY KEY,
     user_id TEXT NOT NULL,
@@ -134,10 +152,23 @@ CREATE TABLE IF NOT EXISTS public.deposits (
 
 ALTER TABLE public.deposits ALTER COLUMN user_id TYPE TEXT USING user_id::text;
 
+CREATE TABLE IF NOT EXISTS public.withdrawals (
+    id BIGSERIAL PRIMARY KEY,
+    user_id TEXT NOT NULL,
+    amount NUMERIC(20, 2) NOT NULL DEFAULT 0.00,
+    pix_key TEXT,
+    pix_type TEXT,
+    status TEXT NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.withdrawals ALTER COLUMN user_id TYPE TEXT USING user_id::text;
+
 -- 5. CONFIGURAÇÃO DE RLS E PERMISSÕES DE TABELA (SEM BLOQUEIO SILENCIOSO)
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.deposits ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.withdrawals ENABLE ROW LEVEL SECURITY;
 
 CREATE POLICY "profiles_select_all" ON public.profiles FOR SELECT USING (true);
 CREATE POLICY "profiles_insert_all" ON public.profiles FOR INSERT WITH CHECK (true);
@@ -145,10 +176,12 @@ CREATE POLICY "profiles_update_all" ON public.profiles FOR UPDATE USING (true) W
 
 CREATE POLICY "orders_all" ON public.orders FOR ALL USING (true) WITH CHECK (true);
 CREATE POLICY "deposits_all" ON public.deposits FOR ALL USING (true) WITH CHECK (true);
+CREATE POLICY "withdrawals_all" ON public.withdrawals FOR ALL USING (true) WITH CHECK (true);
 
 GRANT ALL ON TABLE public.profiles TO anon, authenticated, service_role;
 GRANT ALL ON TABLE public.orders TO anon, authenticated, service_role;
 GRANT ALL ON TABLE public.deposits TO anon, authenticated, service_role;
+GRANT ALL ON TABLE public.withdrawals TO anon, authenticated, service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
 
 -- 6. GARANTE A CONTA DO ADMIN SUPREMO NO BANCO (PRESERVANDO SALDO EXISTENTE!)
@@ -176,7 +209,6 @@ DECLARE
     v_novo_saldo NUMERIC(20, 2);
     v_existing_order RECORD;
 BEGIN
-    -- 1. Bloqueia a linha do jogador (busca por ID ou Email case-insensitive)
     SELECT id, balance INTO v_profile
     FROM public.profiles
     WHERE id = p_user_id OR LOWER(email) = LOWER(p_user_id)
@@ -187,7 +219,6 @@ BEGIN
         RETURN jsonb_build_object('status', 'ERROR', 'msg', 'USER_NOT_FOUND', 'balance', 0.00);
     END IF;
 
-    -- 2. Verifica Idempotência
     SELECT id, balance_after INTO v_existing_order
     FROM public.orders
     WHERE user_id = v_profile.id AND transaction_id = p_txn_id AND providers = p_provider
@@ -203,7 +234,6 @@ BEGIN
 
     v_saldo_atual := COALESCE(v_profile.balance, 0.00);
 
-    -- 3. Saldo insuficiente
     IF p_bet > v_saldo_atual AND p_bet > 0 THEN
         RETURN jsonb_build_object(
             'status', 'INSUFFICIENT_FUNDS',
@@ -213,16 +243,13 @@ BEGIN
         );
     END IF;
 
-    -- 4. Cálculo: Saldo Atual - Bet + Win
     v_novo_saldo := GREATEST(0.00, ROUND(v_saldo_atual - p_bet + p_win, 2));
 
-    -- 5. Atualiza o saldo na fonte única da verdade
     UPDATE public.profiles
     SET balance = v_novo_saldo,
         updated_at = NOW()
     WHERE id = v_profile.id;
 
-    -- 6. Registra no histórico de giros
     INSERT INTO public.orders (
         user_id, transaction_id, bet_amount, win_amount,
         balance_before, balance_after, game_code, providers, status, created_at
