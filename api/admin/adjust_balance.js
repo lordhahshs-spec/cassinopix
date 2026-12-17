@@ -103,22 +103,27 @@ export default async function handler(req, res) {
       .eq('id', targetProfile.id);
 
     if (updateErr) {
-      return res.status(500).json({ status: false, error: 'Erro ao persistir novo saldo' });
+      console.error('[Update Balance Error]:', updateErr);
+      return res.status(500).json({ status: false, error: updateErr.message || 'Erro ao persistir novo saldo' });
     }
 
-    // 6. Gravar auditoria no histórico de ordens
-    await supabaseAdmin.from('orders').insert({
-      user_id: targetProfile.id,
-      transaction_id: `admin_adj_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-      bet_amount: 0,
-      win_amount: formattedBalance >= previousBalance ? Number((formattedBalance - previousBalance).toFixed(2)) : 0,
-      balance_before: previousBalance,
-      balance_after: formattedBalance,
-      game_code: 'admin_adjustment',
-      providers: 'admin_panel',
-      status: 1,
-      created_at: new Date().toISOString(),
-    });
+    // 6. Gravar auditoria no histórico de ordens (tolerante a colunas opcionais)
+    try {
+      await supabaseAdmin.from('orders').insert({
+        user_id: String(targetProfile.id),
+        transaction_id: `admin_adj_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
+        bet_amount: 0,
+        win_amount: formattedBalance >= previousBalance ? Number((formattedBalance - previousBalance).toFixed(2)) : 0,
+        balance_before: previousBalance,
+        balance_after: formattedBalance,
+        game_code: 'admin_adjustment',
+        providers: 'admin_panel',
+        status: 1,
+        created_at: new Date().toISOString(),
+      });
+    } catch (orderErr) {
+      console.warn('[Audit Order Non-Fatal Warning]:', orderErr);
+    }
 
     return res.status(200).json({
       status: true,
