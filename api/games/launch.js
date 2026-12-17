@@ -25,51 +25,81 @@ export default async function handler(req, res) {
     String(gameCode).startsWith('vs') ? 'PRAGMATICGS' : 'PGSOFT'
   );
 
-  // 1. Identificar e autenticar jogador
-  // Prioriza o header Authorization (Bearer token do Supabase) se fornecido
-  let authenticatedUserId = null;
+  // 1. Identificar usuário autenticado (Token JWT Bearer ou identificador informado)
+  let tokenUser = null;
   const authHeader = req.headers.authorization || '';
   if (authHeader.startsWith('Bearer ')) {
     const token = authHeader.substring(7);
     try {
       const { data: { user }, error } = await supabaseAdmin.auth.getUser(token);
       if (!error && user) {
-        authenticatedUserId = user.id;
+        tokenUser = user;
       }
     } catch (e) {
       console.warn('[Launch Auth Bearer Check Error]:', e);
     }
   }
 
-  // Se não foi identificado pelo token, usa o user_code enviado
-  const userIdentifier = authenticatedUserId || String(body.user_code || query.user_code || '').trim();
+  const userIdentifier = tokenUser?.id || tokenUser?.email || String(body.user_code || query.user_code || '').trim();
 
   if (!userIdentifier) {
-    return res.status(401).json({ status: false, error: 'Jogador não autenticado' });
+    return res.status(401).json({ status: false, error: 'Jogador não autenticado. Faça login para jogar.' });
   }
 
-  // 2. Consulta profiles.balance DIRETAMENTE no Supabase (Fonte Única da Verdade)
-  let q = supabaseAdmin.from('profiles').select('id, email, balance, is_banned');
+  // 2. Localizar ou assegurar perfil em profiles no Supabase
+  let profile = null;
+
+  // Busca por id ou por email
   if (userIdentifier.includes('@')) {
-    q = q.eq('email', userIdentifier);
+    const { data } = await supabaseAdmin.from('profiles').select('*').eq('email', userIdentifier).maybeSingle();
+    profile = data;
   } else {
-    q = q.eq('id', userIdentifier);
+    const { data } = await supabaseAdmin.from('profiles').select('*').eq('id', userIdentifier).maybeSingle();
+    profile = data;
+    if (!profile && tokenUser?.email) {
+      const { data: byEmail } = await supabaseAdmin.from('profiles').select('*').eq('email', tokenUser.email).maybeSingle();
+      profile = byEmail;
+    }
   }
 
-  const { data: profile, error: profError } = await q.maybeSingle();
+  // Auto-recuperação/criação resiliente de perfil se o usuário existe no Supabase Auth mas ainda não tinha linha em profiles
+  if (!profile && tokenUser) {
+    const defaultName = tokenUser.user_metadata?.name || tokenUser.email?.split('@')[0] || 'Jogador';
+    const { data: createdProfile, error: createErr } = await supabaseAdmin
+      .from('profiles')
+      .insert({
+        id: tokenUser.id,
+        name: defaultName,
+        email: tokenUser.email,
+        balance: 0.00,
+        role: 'user',
+        created_at: new Date().toISOString(),
+      })
+      .select()
+      .maybeSingle();
 
-  if (profError || !profile) {
-    return res.status(404).json({ status: false, error: 'Perfil do jogador não encontrado' });
+    if (!createErr && createdProfile) {
+      profile = createdProfile;
+    }
+  }
+
+  if (!profile) {
+    console.error(`[LAUNCH ERROR] Perfil não localizado para userIdentifier: ${userIdentifier}`);
+    return res.status(404).json({ status: false, error: 'Perfil do jogador não encontrado. Por favor, relogue na conta.' });
   }
 
   if (profile.is_banned) {
-    return res.status(403).json({ status: false, error: 'Conta suspensa' });
+    return res.status(403).json({ status: false, error: 'Conta suspensa temporariamente ou permanentemente.' });
   }
 
-  // 3. Saldo real extraído de profiles.balance com precisão monetária (nunca mock, nunca fixo)
+  // 3. Saldo real extraído de profiles.balance
   const saldoReal = Number(Math.max(0, Number(profile.balance || 0)).toFixed(2));
-  // Identificador de sessão estável: sempre o ID único do perfil
-  const stableUserCode = String(profile.id);
+
+  // 4. IDENTIFICADOR ESTÁVEL PARA A PROFTGAMES (NUNCA DUPLICAR O JOGADOR)
+  // O ProftGames cria um registro por user_code único.
+  // Padronizamos sempre o e-mail (ou o UUID do perfil caso não haja e-mail) para que,
+  // mesmo que o usuário deslogue e logue novamente, o user_code enviado seja EXATAMENTE O MESMO.
+  const stableUserCode = String(profile.email || profile.id).trim().toLowerCase();
 
   if (!PROFT_CONFIG.agentToken || !PROFT_CONFIG.secretKey) {
     return res.status(500).json({ status: false, error: 'Credenciais da provedora ProftGames não configuradas no servidor' });

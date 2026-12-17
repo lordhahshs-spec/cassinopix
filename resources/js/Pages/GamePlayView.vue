@@ -99,8 +99,8 @@ async function loadRealGame() {
 
   try {
     const provCode = getProviderCode(gameSlug);
-    const userIdentifier = auth.user?.email || (auth.user?.id ? String(auth.user.id) : '1');
-    const userBalance = Number(auth.balance || 0);
+    // Identificador estável padronizado: email em minúsculas ou UUID do id
+    const userIdentifier = (auth.profile?.email || auth.user?.email || auth.user?.id || '').toLowerCase().trim();
 
     // 1. Tenta obter a launch_url gerada pela API oficial da ProftGames (POST com credenciais)
     const token = auth.session?.access_token;
