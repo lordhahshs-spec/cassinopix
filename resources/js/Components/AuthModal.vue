@@ -34,11 +34,11 @@
       <div class="p-6">
         <!-- Logo & Title -->
         <div class="text-center mb-6">
-          <div class="w-12 h-12 mx-auto rounded-xl bg-gradient-to-tr from-[#FF9800] to-[#FFC000] flex items-center justify-center font-black text-black text-2xl shadow-lg mb-2">
-            G
+          <div class="flex justify-center mb-3">
+            <img src="/assets/images/logo.png" alt="PlayCassino" class="h-10 w-auto object-contain" />
           </div>
           <h3 class="text-xl font-extrabold text-white">
-            {{ tab === 'login' ? 'Bem-vindo de volta!' : 'Cadastre-se no GamesPix' }}
+            {{ tab === 'login' ? 'Bem-vindo de volta!' : 'Cadastre-se no PlayCassino' }}
           </h3>
           <p class="text-xs text-gray-400 mt-1">
             {{ tab === 'login' ? 'Acesse seus jogos favoritos e saldo PIX' : 'Ganhe 100% de bônus no seu primeiro depósito' }}

@@ -6,7 +6,7 @@
         <h2 class="text-2xl font-black text-white flex items-center gap-2">
           <span>🎰</span> Lobby de Jogos
         </h2>
-        <p class="text-xs text-gray-400 mt-1">Explore todos os slots e provedores oficiais da GamesPix.</p>
+        <p class="text-xs text-gray-400 mt-1">Explore todos os slots e provedores oficiais da PlayCassino.</p>
       </div>
 
       <!-- Search & Filters -->

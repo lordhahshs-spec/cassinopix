@@ -14,10 +14,9 @@
     >
       <!-- Mobile Close header -->
       <div class="p-4 flex items-center justify-between border-b border-[#22242a] lg:hidden">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-lg bg-[#FFC000] flex items-center justify-center font-black text-black">G</div>
-          <span class="font-bold text-white tracking-wider">GAMESPIX</span>
-        </div>
+        <router-link to="/" class="flex items-center gap-2">
+          <img src="/assets/images/logo.png" alt="PlayCassino" class="h-8 w-auto object-contain" />
+        </router-link>
         <button @click="$emit('close')" class="p-1.5 rounded-lg text-gray-400 hover:text-white bg-[#1c1e24]">
           ✕
         </button>
@@ -121,7 +120,7 @@
 
       <!-- Footer Info -->
       <div class="p-4 border-t border-[#22242a] text-xs text-gray-400 flex items-center justify-between">
-        <span>© 2025 GamesPix</span>
+        <span>© 2025 PlayCassino</span>
         <span class="text-emerald-500 flex items-center gap-1">
           <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span> Sistema Online
         </span>

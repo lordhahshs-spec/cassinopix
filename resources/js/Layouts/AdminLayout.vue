@@ -6,11 +6,9 @@
         <!-- Logo / Title -->
         <div class="flex items-center gap-3">
           <router-link to="/dash" class="flex items-center gap-2">
-            <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-amber-500 to-[#FFC000] flex items-center justify-center font-black text-black text-xl shadow">
-              ⚙️
-            </div>
-            <div>
-              <h1 class="text-base font-black text-white leading-tight">Painel Admin</h1>
+            <img src="/assets/images/logo.png" alt="PlayCassino" class="h-8 w-auto object-contain" />
+            <div class="hidden sm:block">
+              <h1 class="text-sm font-black text-white leading-tight">Painel Admin</h1>
               <p class="text-[10px] text-gray-400">
                 {{ auth.profile?.email === 'lordhahshs@gmail.com' ? '👑 Conta Suprema (Leonardo Gomes)' : 'Gerenciamento da Plataforma' }}
               </p>

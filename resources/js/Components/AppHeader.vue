@@ -4,12 +4,11 @@
       <!-- Left side: Logo -->
       <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
         <router-link to="/" class="flex items-center gap-2 group">
-          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-tr from-[#FF9800] to-[#FFC000] flex items-center justify-center font-black text-black text-lg sm:text-xl shadow-lg shadow-yellow-500/20 group-hover:scale-105 transition-transform">
-            G
-          </div>
-          <span class="text-lg sm:text-xl font-extrabold tracking-wider text-white">
-            GAMES<span class="text-[#FFC000]">PIX</span>
-          </span>
+          <img
+            src="/assets/images/logo.png"
+            alt="PlayCassino"
+            class="h-8 sm:h-10 w-auto object-contain group-hover:scale-105 transition-transform"
+          />
         </router-link>
       </div>
 

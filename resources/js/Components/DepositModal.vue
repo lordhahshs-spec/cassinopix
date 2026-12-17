@@ -82,7 +82,7 @@
             <div class="text-black text-center p-2 border-2 border-black border-dashed rounded-lg">
               <span class="text-4xl block mb-1">📱</span>
               <span class="text-[10px] font-mono font-bold block">PAGAMENTO PIX</span>
-              <span class="text-[9px] text-gray-500 block">GamesPix Intermediadora</span>
+              <span class="text-[9px] text-gray-500 block">PlayCassino Intermediadora</span>
             </div>
           </div>
 

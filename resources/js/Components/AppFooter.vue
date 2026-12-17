@@ -4,11 +4,9 @@
       <!-- Top: Brand & summary -->
       <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-[#1d1f27]">
         <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-[#FFC000] flex items-center justify-center font-black text-black text-xl">
-            G
-          </div>
+          <img src="/assets/images/logo.png" alt="PlayCassino" class="h-10 w-auto object-contain" />
           <div>
-            <h3 class="text-white font-extrabold text-base tracking-wider">GAMES<span class="text-[#FFC000]">PIX</span></h3>
+            <h3 class="text-white font-extrabold text-base tracking-wider">Play<span class="text-[#FFC000]">Cassino</span></h3>
             <p class="text-xs text-gray-500">O melhor cassino e casa de apostas online com saques via PIX.</p>
           </div>
         </div>
@@ -55,7 +53,7 @@
         <div>
           <h4 class="font-bold text-white text-sm mb-3">Segurança & Suporte</h4>
           <ul class="space-y-2">
-            <li><span class="text-gray-300">suporte@gamespix.com</span></li>
+            <li><span class="text-gray-300">suporte@playcassino.online</span></li>
             <li><a href="#" class="hover:text-[#FFC000]">Jogo Responsável</a></li>
             <li><a href="#" class="hover:text-[#FFC000]">Política de Privacidade</a></li>
             <li><a href="#" class="hover:text-[#FFC000]">Autoexclusão</a></li>
@@ -77,7 +75,7 @@
       <!-- Legal disclaimer -->
       <div class="pt-6 border-t border-[#1d1f27] text-center text-gray-500 text-[11px] space-y-2">
         <p>Apostas esportivas e jogos de cassino online são estritamente proibidos para menores de 18 anos. Jogue com responsabilidade.</p>
-        <p>© 2025 GamesPix Entertainment. Todos os direitos reservados.</p>
+        <p>© 2025 PlayCassino Entertainment. Todos os direitos reservados.</p>
       </div>
     </div>
   </footer>

@@ -3,7 +3,7 @@
     <!-- VIP Banner Hero -->
     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-amber-950 via-[#2f1b0a] to-[#1e1005] border border-amber-500/20 p-8 text-center space-y-3">
       <span class="inline-block px-3 py-1 rounded-full text-xs font-black bg-amber-500/20 text-amber-300 border border-amber-500/30 uppercase tracking-wider">
-        👑 CLUBE VIP GAMESPIX
+        👑 CLUBE VIP PLAYCASSINO
       </span>
       <h2 class="text-3xl sm:text-4xl font-black text-white">Suba de Nível e Ganhe Recompensas</h2>
       <p class="text-xs sm:text-sm text-gray-300 max-w-xl mx-auto">
