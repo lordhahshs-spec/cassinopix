@@ -7,7 +7,7 @@ import path from 'node:path';
 
 const mockSetting = {
     id: 1,
-    software_name: 'GamesPix',
+    software_name: 'PlayCassino',
     software_description: 'Aposte com confiança no melhor cassino online com saques via PIX imediatos.',
     software_favicon: '01JNANKYEEM27MVWCWHK9Q5HVV.png',
     software_logo_white: '01JNANKYEEM27MVWCWHK9Q5HVV.png',
@@ -55,18 +55,64 @@ const pragmaticGames = [
 const allGamesList = [...pgSoftGames, ...pragmaticGames];
 
 function previewSpaPlugin() {
+    const serverlessRoutes = {
+        '/api/admin/adjust_balance': './api/admin/adjust_balance.js',
+        '/api/admin/seed_admin': './api/admin/seed_admin.js',
+        '/api/games/launch': './api/games/launch.js',
+        '/api/gold_api/user_balance': './api/gold_api/user_balance.js',
+        '/api/gold_api/game_callback': './api/gold_api/game_callback.js',
+        '/gold_api/user_balance': './api/gold_api/user_balance.js',
+        '/gold_api/game_callback': './api/gold_api/game_callback.js',
+    };
+
     return {
         name: 'preview-spa-plugin',
         configureServer(server) {
-            server.middlewares.use((req, res, next) => {
-                const url = (req.url || '').split('?')[0];
+            server.middlewares.use(async (req, res, next) => {
+                const rawUrl = req.url || '';
+                const [url, queryStr] = rawUrl.split('?');
 
                 if (url === '/suitpay/consult-status-transaction') {
                     res.setHeader('Content-Type', 'application/json');
                     return res.end(JSON.stringify({ status: 'pendente' }));
                 }
 
-                // Bypass serverless and ProftGames endpoints so they are not hijacked by Vite middleware
+                // Execute real Vercel serverless handlers locally in Vite preview
+                if (serverlessRoutes[url]) {
+                    try {
+                        const mod = await import(serverlessRoutes[url] + '?t=' + Date.now());
+                        req.query = Object.fromEntries(new URLSearchParams(queryStr || ''));
+                        if (req.method === 'POST' || req.method === 'PUT') {
+                            const chunks = [];
+                            for await (const chunk of req) chunks.push(chunk);
+                            const rawBody = Buffer.concat(chunks).toString('utf-8');
+                            try {
+                                req.body = rawBody ? JSON.parse(rawBody) : {};
+                            } catch {
+                                req.body = rawBody;
+                            }
+                        } else {
+                            req.body = {};
+                        }
+                        res.status = (code) => {
+                            res.statusCode = code;
+                            return res;
+                        };
+                        res.json = (payload) => {
+                            res.setHeader('Content-Type', 'application/json');
+                            res.end(JSON.stringify(payload));
+                            return res;
+                        };
+                        return await mod.default(req, res);
+                    } catch (err) {
+                        console.error('[Vite Serverless Handler Error]:', err);
+                        res.statusCode = 500;
+                        res.setHeader('Content-Type', 'application/json');
+                        return res.end(JSON.stringify({ status: false, error: err.message }));
+                    }
+                }
+
+                // Bypass other ProftGames endpoints so they are not hijacked by Vite middleware
                 if (url.includes('/games/launch') || url.includes('/gold_api') || url.includes('/proftgames')) {
                     return next();
                 }

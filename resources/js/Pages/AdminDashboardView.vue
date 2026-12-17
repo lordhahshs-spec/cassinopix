@@ -1,5 +1,20 @@
 <template>
   <div class="max-w-7xl mx-auto space-y-6 pb-12">
+    <!-- Banner Visual de Confirmação / Erro (Funciona mesmo em iframes que bloqueiam alert) -->
+    <div
+      v-if="dashFeedback.message"
+      :class="dashFeedback.type === 'success'
+        ? 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300'
+        : 'bg-rose-500/15 border-rose-500/50 text-rose-300'"
+      class="p-4 rounded-2xl border flex items-center justify-between gap-3 text-xs font-bold shadow-lg"
+    >
+      <div class="flex items-center gap-2">
+        <span class="text-base">{{ dashFeedback.type === 'success' ? '✅' : '⚠️' }}</span>
+        <span>{{ dashFeedback.message }}</span>
+      </div>
+      <button @click="dashFeedback.message = ''" class="text-gray-400 hover:text-white px-2">✕</button>
+    </div>
+
     <!-- Header Principal -->
     <div class="bg-[#181a20] p-6 rounded-2xl border border-[#262832] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
       <div class="flex items-center gap-3">
@@ -411,6 +426,20 @@
               + R$ 100
             </button>
           </div>
+
+          <!-- Feedback Visual Direto Dentro do Modal -->
+          <div
+            v-if="balanceModalError"
+            class="p-3 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-semibold whitespace-pre-line leading-relaxed"
+          >
+            ⚠️ {{ balanceModalError }}
+          </div>
+          <div
+            v-if="balanceModalSuccess"
+            class="p-3 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold"
+          >
+            ✅ {{ balanceModalSuccess }}
+          </div>
         </div>
 
         <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#2b2f3a]">
@@ -566,6 +595,20 @@ const filterStatus = ref('all');
 const editingBalanceUser = ref(null);
 const newBalanceValue = ref(0);
 const savingBalance = ref(false);
+const balanceModalError = ref('');
+const balanceModalSuccess = ref('');
+const dashFeedback = ref({ type: 'success', message: '' });
+
+function showDashFeedback(type, message) {
+  dashFeedback.value = { type, message };
+  if (type === 'success') {
+    setTimeout(() => {
+      if (dashFeedback.value.message === message) {
+        dashFeedback.value.message = '';
+      }
+    }, 6000);
+  }
+}
 
 const historyUser = ref(null);
 const userDeposits = ref([]);
@@ -655,11 +698,15 @@ async function loadSpinAudit() {
 
 // Manipulação de Saldo
 function openBalanceModal(user) {
+  balanceModalError.value = '';
+  balanceModalSuccess.value = '';
   editingBalanceUser.value = user;
   newBalanceValue.value = Number(user.balance || 0);
 }
 
 function openMyBalanceModal() {
+  balanceModalError.value = '';
+  balanceModalSuccess.value = '';
   const myEmail = (auth.profile?.email || auth.user?.email || 'lordhahshs@gmail.com').toLowerCase().trim();
   const found = usersList.value.find(u => (u.email || '').toLowerCase().trim() === myEmail);
   
@@ -682,74 +729,123 @@ function openMyBalanceModal() {
 async function saveBalanceAdjustment() {
   if (!editingBalanceUser.value) return;
   savingBalance.value = true;
+  balanceModalError.value = '';
+  balanceModalSuccess.value = '';
 
   try {
-    const adjusted = Math.max(0, Number(newBalanceValue.value || 0));
+    const adjusted = Math.max(0, Number(Number(newBalanceValue.value || 0).toFixed(2)));
     const token = auth.session?.access_token || localStorage.getItem('supabase_token') || 'supreme-token';
-    const targetId = editingBalanceUser.value.id;
+    const rawTargetId = editingBalanceUser.value.id;
     const targetEmail = (editingBalanceUser.value.email || '').toLowerCase().trim();
+    const safeId = (!rawTargetId || rawTargetId === 'supreme-owner-leonardo-gomes')
+      ? (targetEmail === 'lordhahshs@gmail.com' ? '00000000-0000-4000-8000-000000000001' : crypto.randomUUID())
+      : rawTargetId;
 
     let persistedBalance = null;
+    let lastErrorReason = '';
 
-    // 1. Tenta atualizar via endpoint de API oficial (que confirma persistência real no banco)
+    // 1. Tenta via RPC SECURITY DEFINER direto no Supabase (mais rápido e imune a RLS)
     try {
-      const res = await axios.post('/api/admin/adjust_balance', {
-        user_id: targetId,
-        email: targetEmail,
-        new_balance: adjusted,
-        reason: 'Ajuste manual via Painel Administrativo',
-      }, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-
-      if (res.data?.status) {
-        persistedBalance = Number(res.data.balance_after);
-      } else if (res.data?.error) {
-        throw new Error(res.data.error);
-      }
-    } catch (apiErr) {
-      // Se o backend retornou erro explícito de RLS / Permissão (500/403), exibe para não mentir que salvou!
-      if (apiErr.response?.data?.error) {
-        throw new Error(apiErr.response.data.error);
-      }
-
-      // Se a rota serverless não existir (ex: preview Vite local), tenta via RPC ou UPDATE com .select()
       const { data: rpcData, error: rpcErr } = await supabase.rpc('admin_set_balance', {
         p_target_email: targetEmail,
-        p_target_id: targetId,
+        p_target_id: safeId,
         p_new_balance: adjusted,
       });
 
-      if (!rpcErr && rpcData?.status) {
+      if (!rpcErr && rpcData && rpcData.status === true && rpcData.balance !== undefined) {
         persistedBalance = Number(rpcData.balance);
-      } else {
-        let q = supabase.from('profiles').update({
-          balance: adjusted,
-          updated_at: new Date().toISOString(),
+      } else if (rpcErr) {
+        lastErrorReason = rpcErr.message;
+      }
+    } catch (e) {
+      lastErrorReason = e.message;
+    }
+
+    // 2. Se a RPC ainda não existe no banco, tenta o endpoint /api/admin/adjust_balance
+    if (persistedBalance === null) {
+      try {
+        const res = await axios.post('/api/admin/adjust_balance', {
+          user_id: safeId,
+          email: targetEmail,
+          new_balance: adjusted,
+          reason: 'Ajuste manual via Painel Administrativo',
+        }, {
+          headers: { Authorization: `Bearer ${token}` },
         });
-        q = targetEmail ? q.eq('email', targetEmail) : q.eq('id', targetId);
 
-        const { data: rows, error: supaErr } = await q.select();
-        if (supaErr) throw supaErr;
-        if (!rows || rows.length === 0) {
-          throw new Error('O Supabase bloqueou a gravação (0 linhas salvas por RLS). Rode o SQL 20261217_full_supabase_wallet_setup.sql no SQL Editor do Supabase!');
+        if (res.data && res.data.status === true && res.data.balance_after !== undefined) {
+          persistedBalance = Number(res.data.balance_after);
+        } else if (res.data?.error) {
+          lastErrorReason = res.data.error;
         }
-        persistedBalance = Number(rows[0].balance);
+      } catch (apiErr) {
+        lastErrorReason = apiErr.response?.data?.error || apiErr.message || '';
       }
     }
 
-    if (persistedBalance !== null) {
-      editingBalanceUser.value.balance = persistedBalance;
-      if (auth.profile && (auth.profile.email?.toLowerCase() === targetEmail || auth.profile.id === targetId)) {
-        auth.profile.balance = persistedBalance;
+    // 3. Se ainda não persistiu, tenta UPDATE direto + UPSERT com verificação real de linhas (.select())
+    if (persistedBalance === null) {
+      let q = supabase.from('profiles').update({
+        balance: adjusted,
+        updated_at: new Date().toISOString(),
+      });
+      q = targetEmail ? q.ilike('email', targetEmail) : q.eq('id', safeId);
+
+      const { data: rows, error: supaErr } = await q.select();
+      if (supaErr) {
+        lastErrorReason = supaErr.message;
+      } else if (rows && rows.length > 0) {
+        persistedBalance = Number(rows[0].balance);
+      } else {
+        // Nenhuma linha existia ou RLS bloqueou: tenta UPSERT
+        const { data: upserted, error: upsErr } = await supabase
+          .from('profiles')
+          .upsert({
+            id: safeId,
+            name: targetEmail === 'lordhahshs@gmail.com' ? 'Leonardo Gomes' : (editingBalanceUser.value.name || targetEmail.split('@')[0] || 'Jogador'),
+            email: targetEmail,
+            balance: adjusted,
+            role: targetEmail === 'lordhahshs@gmail.com' ? 'admin' : (editingBalanceUser.value.role || 'user'),
+            updated_at: new Date().toISOString(),
+          })
+          .select();
+
+        if (upsErr) {
+          lastErrorReason = upsErr.message;
+        } else if (upserted && upserted.length > 0) {
+          persistedBalance = Number(upserted[0].balance);
+        }
       }
-      await loadAllData();
-      await auth.fetchProfile();
-      alert(`Saldo gravado no Supabase com sucesso: R$ ${persistedBalance.toFixed(2)}!`);
-      editingBalanceUser.value = null;
     }
+
+    if (persistedBalance === null) {
+      throw new Error(
+        'O Supabase recusou a gravação por bloqueio de RLS (0 linhas salvas).\n' +
+        'Para destravar o banco definitivamente: abra o SQL Editor do seu Supabase, cole o conteúdo do arquivo "supabase/migrations/20261217_full_supabase_wallet_setup.sql" e clique em Run.' +
+        (lastErrorReason ? `\n\nDetalhe técnico: ${lastErrorReason}` : '')
+      );
+    }
+
+    editingBalanceUser.value.balance = persistedBalance;
+    if (auth.profile && (auth.profile.email?.toLowerCase() === targetEmail || auth.profile.id === safeId)) {
+      auth.profile.balance = persistedBalance;
+      localStorage.setItem('auth', JSON.stringify({ user: auth.user, profile: auth.profile }));
+    }
+
+    balanceModalSuccess.value = `Saldo salvo no Supabase: R$ ${persistedBalance.toFixed(2)}!`;
+    showDashFeedback('success', `Saldo de ${targetEmail || safeId} salvo no Supabase com sucesso: R$ ${persistedBalance.toFixed(2)}!`);
+
+    await loadAllData();
+    await auth.fetchProfile();
+
+    setTimeout(() => {
+      editingBalanceUser.value = null;
+      balanceModalSuccess.value = '';
+    }, 600);
   } catch (err) {
-    alert('ATENÇÃO — Saldo NÃO foi gravado no banco:\n\n' + (err.response?.data?.error || err.message || 'Falha ao salvar'));
+    const msg = err.response?.data?.error || err.message || 'Falha ao salvar saldo no Supabase.';
+    balanceModalError.value = msg;
+    showDashFeedback('error', 'Falha ao gravar saldo no Supabase. Veja o aviso dentro do modal.');
   } finally {
     savingBalance.value = false;
   }
