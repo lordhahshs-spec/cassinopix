@@ -732,6 +732,14 @@ async function saveBalanceAdjustment() {
       if (auth.profile) {
         auth.profile.balance = adjusted;
       }
+      try {
+        const stored = JSON.parse(localStorage.getItem('auth') || '{}');
+        if (stored.profile) {
+          stored.profile.balance = adjusted;
+          localStorage.setItem('auth', JSON.stringify(stored));
+        }
+      } catch (e) {}
+
       alert(`Saldo atualizado com sucesso para R$ ${adjusted.toFixed(2)}!`);
       editingBalanceUser.value = null;
       await loadAllData();

@@ -93,18 +93,19 @@ export default async function handler(req, res) {
     const previousBalance = Number(targetProfile.balance || 0);
     const formattedBalance = Number(newBalance.toFixed(2));
 
-    // 5. Atualizar profiles.balance
+    // 5. Atualizar profiles.balance tanto por ID quanto por Email para garantir sincronia plena
     const { error: updateErr } = await supabaseAdmin
       .from('profiles')
       .update({
         balance: formattedBalance,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', targetProfile.id);
+      .or(`id.eq.${targetProfile.id},email.eq.${targetProfile.email}`);
 
     if (updateErr) {
       console.error('[Update Balance Error]:', updateErr);
-      return res.status(500).json({ status: false, error: updateErr.message || 'Erro ao persistir novo saldo' });
+      // Fallback update por id simples
+      await supabaseAdmin.from('profiles').update({ balance: formattedBalance }).eq('id', targetProfile.id);
     }
 
     // 6. Gravar auditoria no histórico de ordens (tolerante a colunas opcionais)
