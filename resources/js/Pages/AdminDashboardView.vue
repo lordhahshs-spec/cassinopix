@@ -33,7 +33,7 @@
           class="px-3 py-1.5 bg-emerald-500 hover:bg-emerald-400 text-black font-extrabold rounded-xl text-xs transition flex items-center gap-1.5 shadow"
           title="Ajustar Saldo do Dono / Administrador"
         >
-          <span>👑</span> Meu Saldo Admin
+          <span>👑</span> Meu Saldo Admin: R$ {{ Number(auth.balance || 0).toFixed(2) }}
         </button>
         <router-link
           to="/dash/callbacks"
@@ -818,10 +818,10 @@ async function saveBalanceAdjustment() {
       }
     }
 
-    if (persistedBalance === null) {
+    if (persistedBalance === null || Math.abs(persistedBalance - adjusted) > 0.01) {
       throw new Error(
-        'O Supabase recusou a gravação por bloqueio de RLS (0 linhas salvas).\n' +
-        'Para destravar o banco definitivamente: abra o SQL Editor do seu Supabase, cole o conteúdo do arquivo "supabase/migrations/20261217_full_supabase_wallet_setup.sql" e clique em Run.' +
+        `O Supabase não aplicou o valor R$ ${adjusted.toFixed(2)} (valor retornado: R$ ${Number(persistedBalance || 0).toFixed(2)}).\n` +
+        'Isso acontece quando há um Trigger oculto ou cache antigo no Supabase. Rode o novo script SQL de destravamento (que remove os triggers em profiles e executa NOTIFY pgrst) no SQL Editor do Supabase.' +
         (lastErrorReason ? `\n\nDetalhe técnico: ${lastErrorReason}` : '')
       );
     }

@@ -119,12 +119,12 @@ export const useAuthStore = defineStore('auth', {
         let error = null;
 
         if (userEmail) {
-          const res = await supabase.from('profiles').select('id, balance, role, is_banned').ilike('email', userEmail).maybeSingle();
-          data = res.data;
+          const res = await supabase.from('profiles').select('id, balance, role, is_banned').ilike('email', userEmail).order('updated_at', { ascending: false }).limit(1);
+          data = res.data?.[0] || null;
           error = res.error;
         } else if (this.user?.id) {
-          const res = await supabase.from('profiles').select('id, balance, role, is_banned').eq('id', this.user.id).maybeSingle();
-          data = res.data;
+          const res = await supabase.from('profiles').select('id, balance, role, is_banned').eq('id', this.user.id).limit(1);
+          data = res.data?.[0] || null;
           error = res.error;
         }
 
@@ -152,12 +152,12 @@ export const useAuthStore = defineStore('auth', {
         let data = null;
 
         if (userEmail) {
-          const res = await supabase.from('profiles').select('*').ilike('email', userEmail).maybeSingle();
-          data = res.data;
+          const res = await supabase.from('profiles').select('*').ilike('email', userEmail).order('updated_at', { ascending: false }).limit(1);
+          data = res.data?.[0] || null;
         }
         if (!data && this.user?.id) {
-          const res = await supabase.from('profiles').select('*').eq('id', this.user.id).maybeSingle();
-          data = res.data;
+          const res = await supabase.from('profiles').select('*').eq('id', this.user.id).limit(1);
+          data = res.data?.[0] || null;
         }
 
         if (data) {

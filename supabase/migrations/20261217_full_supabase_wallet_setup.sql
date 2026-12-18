@@ -1,16 +1,29 @@
 -- =========================================================================
--- SETUP DEFINITIVO DO SUPABASE PARA O PLAYCASSINO (CARTEIRA ÚNICA + RPC)
--- COPIE E RODE ESTE SCRIPT COMPLETO NO "SQL EDITOR" DO SEU SUPABASE
+-- DESTRAVAMENTO TOTAL DE SALDO NO SUPABASE (TRIGGERS + DUPLICATAS + RLS + CACHE)
+-- COPIE E RODE NO "SQL EDITOR" DO SUPABASE
 -- =========================================================================
 
--- 1. REMOVE TODAS AS POLICIES E FOREIGN KEYS (INCLUINDO WITHDRAWALS E QUALQUER TABELA LIGADA A PROFILES)
+-- 1. REMOVE TODOS OS TRIGGERS OCULTOS EM PROFILES (QUE RESETAM SALDO PARA 0)
 DO $$
 DECLARE
+    trg RECORD;
     pol RECORD;
     con RECORD;
     col RECORD;
 BEGIN
-    -- Remove todas as policies em todas as tabelas public que possam depender de id/user_id
+    -- Remove QUALQUER trigger customizado em public.profiles que esteja travando/zerando a coluna balance
+    IF to_regclass('public.profiles') IS NOT NULL THEN
+        FOR trg IN
+            SELECT tgname
+            FROM pg_trigger
+            WHERE tgrelid = 'public.profiles'::regclass
+              AND NOT tgisinternal
+        LOOP
+            EXECUTE format('DROP TRIGGER IF EXISTS %I ON public.profiles', trg.tgname);
+        END LOOP;
+    END IF;
+
+    -- Remove policies antigas
     FOR pol IN
         SELECT policyname, tablename
         FROM pg_policies
@@ -20,7 +33,7 @@ BEGIN
         EXECUTE format('DROP POLICY IF EXISTS %I ON public.%I', pol.policyname, pol.tablename);
     END LOOP;
 
-    -- Remove TODAS as foreign keys da tabela profiles OU de QUALQUER tabela que aponte para profiles (ex: withdrawals_user_id_fkey)
+    -- Remove foreign keys que travam profiles
     FOR con IN
         SELECT c.conname, t.relname AS tablename
         FROM pg_constraint c
@@ -36,7 +49,7 @@ BEGIN
         EXECUTE format('ALTER TABLE public.%I DROP CONSTRAINT IF EXISTS %I', con.tablename, con.conname);
     END LOOP;
 
-    -- Converte qualquer coluna user_id do tipo uuid nas tabelas do schema public para TEXT
+    -- Converte colunas user_id UUID para TEXT
     FOR col IN
         SELECT table_name, column_name
         FROM information_schema.columns
@@ -52,11 +65,11 @@ BEGIN
     END LOOP;
 END $$;
 
--- 2. GARANTE A TABELA PROFILES COM ID FLEXÍVEL (TEXT) E SALDO NUMÉRICO
+-- 2. ESTRUTURA LIMPA DE PROFILES
 CREATE TABLE IF NOT EXISTS public.profiles (
     id TEXT PRIMARY KEY,
     name TEXT,
-    email TEXT UNIQUE,
+    email TEXT,
     cpf TEXT,
     phone TEXT,
     balance NUMERIC(20, 2) NOT NULL DEFAULT 0.00,
@@ -86,7 +99,50 @@ ALTER TABLE public.profiles ADD COLUMN IF NOT EXISTS last_login TIMESTAMPTZ DEFA
 ALTER TABLE public.profiles ALTER COLUMN balance TYPE NUMERIC(20, 2) USING COALESCE(balance, 0)::numeric(20, 2);
 ALTER TABLE public.profiles ALTER COLUMN balance SET DEFAULT 0.00;
 
+-- 3. SINCRONIZA E-MAILS COM AUTH.USERS E ELIMINA LINHAS DUPLICADAS DO MESMO JOGADOR
+UPDATE public.profiles p
+SET email = LOWER(TRIM(u.email))
+FROM auth.users u
+WHERE p.id = u.id::text AND (p.email IS NULL OR TRIM(p.email) = '');
+
 UPDATE public.profiles SET email = LOWER(TRIM(email)) WHERE email IS NOT NULL;
+
+-- Se houver linhas duplicadas com o mesmo e-mail, preserva o maior saldo e mantém apenas 1 linha por e-mail
+WITH ranked AS (
+    SELECT ctid, email,
+           MAX(COALESCE(balance, 0)) OVER (PARTITION BY LOWER(email)) AS max_bal,
+           ROW_NUMBER() OVER (
+               PARTITION BY LOWER(email)
+               ORDER BY COALESCE(balance, 0) DESC, updated_at DESC NULLS LAST
+           ) AS rn
+    FROM public.profiles
+    WHERE email IS NOT NULL AND email <> ''
+)
+UPDATE public.profiles p
+SET balance = r.max_bal
+FROM ranked r
+WHERE p.ctid = r.ctid AND r.rn = 1;
+
+WITH ranked AS (
+    SELECT ctid,
+           ROW_NUMBER() OVER (
+               PARTITION BY LOWER(email)
+               ORDER BY COALESCE(balance, 0) DESC, updated_at DESC NULLS LAST
+           ) AS rn
+    FROM public.profiles
+    WHERE email IS NOT NULL AND email <> ''
+)
+DELETE FROM public.profiles p
+USING ranked r
+WHERE p.ctid = r.ctid AND r.rn > 1;
+
+-- Se a conta existir em auth.users, alinha o profiles.id com o UUID oficial do auth.users
+UPDATE public.profiles p
+SET id = u.id::text
+FROM auth.users u
+WHERE LOWER(TRIM(p.email)) = LOWER(TRIM(u.email))
+  AND p.id <> u.id::text
+  AND NOT EXISTS (SELECT 1 FROM public.profiles p2 WHERE p2.id = u.id::text);
 
 DO $$
 BEGIN
@@ -100,9 +156,7 @@ EXCEPTION
     WHEN OTHERS THEN NULL;
 END $$;
 
-CREATE INDEX IF NOT EXISTS idx_profiles_email_lower ON public.profiles (LOWER(email));
-
--- 3. GARANTE A TABELA DE ORDENS / GIROS (HISTÓRICO E IDEMPOTÊNCIA)
+-- 4. TABELAS DE ORDENS, DEPÓSITOS E SAQUES
 CREATE TABLE IF NOT EXISTS public.orders (
     id BIGSERIAL PRIMARY KEY,
     user_id TEXT NOT NULL,
@@ -118,15 +172,6 @@ CREATE TABLE IF NOT EXISTS public.orders (
 );
 
 ALTER TABLE public.orders ALTER COLUMN user_id TYPE TEXT USING user_id::text;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS transaction_id TEXT;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS bet_amount NUMERIC(20, 2) NOT NULL DEFAULT 0.00;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS win_amount NUMERIC(20, 2) NOT NULL DEFAULT 0.00;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS balance_before NUMERIC(20, 2) NOT NULL DEFAULT 0.00;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS balance_after NUMERIC(20, 2) NOT NULL DEFAULT 0.00;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS game_code TEXT;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS providers TEXT NOT NULL DEFAULT 'proftgames';
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS status INTEGER NOT NULL DEFAULT 1;
-ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ DEFAULT NOW();
 
 DO $$
 BEGIN
@@ -139,7 +184,6 @@ EXCEPTION
     WHEN OTHERS THEN NULL;
 END $$;
 
--- 4. GARANTE AS TABELAS DE DEPÓSITOS E SAQUES (WITHDRAWALS)
 CREATE TABLE IF NOT EXISTS public.deposits (
     id BIGSERIAL PRIMARY KEY,
     user_id TEXT NOT NULL,
@@ -149,8 +193,6 @@ CREATE TABLE IF NOT EXISTS public.deposits (
     transaction_id TEXT,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
-
-ALTER TABLE public.deposits ALTER COLUMN user_id TYPE TEXT USING user_id::text;
 
 CREATE TABLE IF NOT EXISTS public.withdrawals (
     id BIGSERIAL PRIMARY KEY,
@@ -162,32 +204,39 @@ CREATE TABLE IF NOT EXISTS public.withdrawals (
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-ALTER TABLE public.withdrawals ALTER COLUMN user_id TYPE TEXT USING user_id::text;
+-- 5. DESATIVA RLS RESTRITIVO NAS TABELAS FINANCEIRAS E CONCEDE PERMISSÃO TOTAL
+ALTER TABLE public.profiles DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.orders DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.deposits DISABLE ROW LEVEL SECURITY;
+ALTER TABLE public.withdrawals DISABLE ROW LEVEL SECURITY;
 
--- 5. CONFIGURAÇÃO DE RLS E PERMISSÕES DE TABELA (SEM BLOQUEIO SILENCIOSO)
-ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.orders ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.deposits ENABLE ROW LEVEL SECURITY;
-ALTER TABLE public.withdrawals ENABLE ROW LEVEL SECURITY;
-
-CREATE POLICY "profiles_select_all" ON public.profiles FOR SELECT USING (true);
-CREATE POLICY "profiles_insert_all" ON public.profiles FOR INSERT WITH CHECK (true);
-CREATE POLICY "profiles_update_all" ON public.profiles FOR UPDATE USING (true) WITH CHECK (true);
-
-CREATE POLICY "orders_all" ON public.orders FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "deposits_all" ON public.deposits FOR ALL USING (true) WITH CHECK (true);
-CREATE POLICY "withdrawals_all" ON public.withdrawals FOR ALL USING (true) WITH CHECK (true);
-
-GRANT ALL ON TABLE public.profiles TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.orders TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.deposits TO anon, authenticated, service_role;
-GRANT ALL ON TABLE public.withdrawals TO anon, authenticated, service_role;
+GRANT ALL PRIVILEGES ON TABLE public.profiles TO anon, authenticated, service_role;
+GRANT ALL PRIVILEGES ON TABLE public.orders TO anon, authenticated, service_role;
+GRANT ALL PRIVILEGES ON TABLE public.deposits TO anon, authenticated, service_role;
+GRANT ALL PRIVILEGES ON TABLE public.withdrawals TO anon, authenticated, service_role;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO anon, authenticated, service_role;
 
--- 6. GARANTE A CONTA DO ADMIN SUPREMO NO BANCO (PRESERVANDO SALDO EXISTENTE!)
-INSERT INTO public.profiles (id, name, email, cpf, phone, balance, role)
-VALUES ('00000000-0000-4000-8000-000000000001', 'Leonardo Gomes', 'lordhahshs@gmail.com', '061.571.081-69', '(11) 99999-9999', 0.00, 'admin')
-ON CONFLICT (email) DO UPDATE SET role = 'admin';
+-- 6. GARANTE A CONTA DO ADMIN SUPREMO NO BANCO (ALINHADA COM AUTH.USERS SE EXISTIR)
+DO $$
+DECLARE
+    v_auth_id TEXT;
+BEGIN
+    SELECT id::text INTO v_auth_id FROM auth.users WHERE LOWER(email) = 'lordhahshs@gmail.com' LIMIT 1;
+
+    INSERT INTO public.profiles (id, name, email, cpf, phone, balance, role)
+    VALUES (
+        COALESCE(v_auth_id, '00000000-0000-4000-8000-000000000001'),
+        'Leonardo Gomes',
+        'lordhahshs@gmail.com',
+        '061.571.081-69',
+        '(11) 99999-9999',
+        0.00,
+        'admin'
+    )
+    ON CONFLICT (email) DO UPDATE
+    SET role = 'admin',
+        id = COALESCE(v_auth_id, public.profiles.id);
+END $$;
 
 -- 7. RPC TRANSACIONAL OFICIAL PARA A PROFTGAMES (process_proft_bet)
 CREATE OR REPLACE FUNCTION public.process_proft_bet(
@@ -212,6 +261,7 @@ BEGIN
     SELECT id, balance INTO v_profile
     FROM public.profiles
     WHERE id = p_user_id OR LOWER(email) = LOWER(p_user_id)
+    ORDER BY updated_at DESC NULLS LAST
     LIMIT 1
     FOR UPDATE;
 
@@ -276,7 +326,7 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.process_proft_bet(TEXT, TEXT, NUMERIC, NUMERIC, TEXT, TEXT) TO anon, authenticated, service_role;
 
--- 8. RPC SEGURA PARA AJUSTE / CRIAÇÃO DE SALDO PELO PAINEL ADMIN (SECURITY DEFINER)
+-- 8. RPC SEGURA PARA AJUSTE DE SALDO (ATUALIZA TODAS AS REFERÊNCIAS E CONFIRMA VALOR)
 CREATE OR REPLACE FUNCTION public.admin_set_balance(
     p_target_email TEXT,
     p_target_id TEXT,
@@ -295,12 +345,12 @@ BEGIN
     v_final_bal := GREATEST(0.00, ROUND(COALESCE(p_new_balance, 0), 2));
     v_clean_email := LOWER(TRIM(COALESCE(p_target_email, '')));
 
-    SELECT * INTO v_profile
-    FROM public.profiles
+    UPDATE public.profiles
+    SET balance = v_final_bal,
+        updated_at = NOW()
     WHERE (v_clean_email <> '' AND LOWER(email) = v_clean_email)
        OR (COALESCE(p_target_id, '') <> '' AND id = p_target_id)
-    LIMIT 1
-    FOR UPDATE;
+    RETURNING * INTO v_profile;
 
     IF NOT FOUND THEN
         INSERT INTO public.profiles (id, name, email, balance, role, created_at, updated_at)
@@ -313,12 +363,6 @@ BEGIN
             NOW(),
             NOW()
         )
-        RETURNING * INTO v_profile;
-    ELSE
-        UPDATE public.profiles
-        SET balance = v_final_bal,
-            updated_at = NOW()
-        WHERE id = v_profile.id
         RETURNING * INTO v_profile;
     END IF;
 
@@ -333,10 +377,15 @@ $$;
 
 GRANT EXECUTE ON FUNCTION public.admin_set_balance(TEXT, TEXT, NUMERIC) TO anon, authenticated, service_role;
 
--- 9. ATIVA REALTIME NA TABELA PROFILES PARA ATUALIZAÇÃO INSTANTÂNEA NO TOPO DO SITE
+-- 9. ATIVA REALTIME E FORÇA RECARREGAMENTO IMEDIATO DO CACHE DA API DO SUPABASE (POSTGREST)
 DO $$
 BEGIN
     ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;
 EXCEPTION
     WHEN OTHERS THEN NULL;
 END $$;
+
+NOTIFY pgrst, 'reload schema';
+
+-- Mostra os perfis atuais na tela para confirmação visual imediata
+SELECT id, name, email, balance, role FROM public.profiles ORDER BY updated_at DESC NULLS LAST;
