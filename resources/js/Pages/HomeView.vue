@@ -77,7 +77,7 @@
     <section v-if="selectedCategory === 'all' || selectedCategory === 'featured'">
       <div class="flex items-center justify-between mb-2 sm:mb-3">
         <div class="flex items-center gap-2">
-          <h3 class="text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#FFE49B]">Jogos em Alta & Mais Jogados</h3>
+          <h3 class="text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#FFE49B]">Jogos em Alta</h3>
         </div>
       </div>
 
