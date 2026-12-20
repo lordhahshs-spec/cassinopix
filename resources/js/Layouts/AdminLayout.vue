@@ -17,7 +17,7 @@
         </div>
 
         <!-- Navigation Tabs inside /dash (Visíveis apenas após 2FA/Auth) -->
-        <nav v-if="isAuthorized" class="flex items-center gap-1 bg-[#1a1d26] p-1 rounded-xl border border-[#2b3040]">
+        <nav v-if="isAuthorized" class="flex items-center gap-1 bg-[#1a1d26] p-1 rounded-xl border border-[#2b3040] overflow-x-auto max-w-[70vw] lg:max-w-none">
           <router-link
             to="/dash"
             class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1"
@@ -38,6 +38,14 @@
             :class="$route.path === '/dash/settings' ? 'bg-[#FFC000] text-black shadow' : 'text-gray-300 hover:text-white'"
           >
             ⚙️ Configurações & 2FA
+          </router-link>
+
+          <router-link
+            to="/dash/retention"
+            class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 shrink-0"
+            :class="isRetentionRoute ? 'bg-[#FFC000] text-black shadow' : 'text-gray-300 hover:text-white'"
+          >
+            🎁 Retenção
           </router-link>
         </nav>
 
@@ -60,6 +68,29 @@
         </div>
       </div>
     </header>
+
+    <!-- Submenu da seção Retenção (visível apenas nas páginas /dash/retention/*) -->
+    <div
+      v-if="isAuthorized && isRetentionRoute"
+      class="bg-[#101217] border-b border-[#222530] px-4 py-2"
+    >
+      <nav class="max-w-7xl mx-auto flex items-center gap-1.5 overflow-x-auto">
+        <span class="hidden sm:inline text-[10px] font-extrabold uppercase tracking-wider text-gray-500 mr-1 shrink-0">
+          Retenção
+        </span>
+        <router-link
+          v-for="item in retentionMenuItems"
+          :key="item.to"
+          :to="item.to"
+          class="px-3 py-1.5 rounded-lg text-[11px] font-bold transition whitespace-nowrap shrink-0"
+          :class="$route.path === item.to
+            ? 'bg-[#FFC000]/15 text-[#FFC000] border border-[#FFC000]/40'
+            : 'text-gray-300 hover:text-white hover:bg-[#1a1d26] border border-transparent'"
+        >
+          {{ item.icon }} {{ item.label }}
+        </router-link>
+      </nav>
+    </div>
 
     <!-- Admin Content View ou Tela de Bloqueio 2FA / Login -->
     <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8">
@@ -123,7 +154,26 @@
         </form>
       </div>
 
-      <!-- 3. Totalmente Autorizado -->
+      <!-- 3. Autenticado, mas sem papel de administrador na área de Retenção -->
+      <div v-else-if="isRetentionRoute && !auth.isAdmin" class="max-w-md mx-auto my-12 bg-[#181a20] border border-[#2b2f3a] rounded-3xl p-8 text-center space-y-4 shadow-2xl">
+        <div class="w-16 h-16 rounded-2xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-3xl flex items-center justify-center mx-auto">
+          ⛔
+        </div>
+        <div class="space-y-1">
+          <h2 class="text-xl font-black text-white">Acesso negado</h2>
+          <p class="text-xs text-gray-400">
+            Esta seção é restrita a administradores autorizados. As permissões também são validadas no servidor.
+          </p>
+        </div>
+        <router-link
+          to="/dash"
+          class="inline-block px-4 py-2 bg-[#FFC000] hover:bg-yellow-400 text-black font-extrabold text-xs rounded-xl transition"
+        >
+          Voltar ao Painel
+        </router-link>
+      </div>
+
+      <!-- 4. Totalmente Autorizado -->
       <router-view v-else />
     </main>
 
@@ -136,9 +186,11 @@
 
 <script setup>
 import { ref, computed, onMounted } from 'vue';
+import { useRoute } from 'vue-router';
 import { useAuthStore } from '../Stores/auth';
 
 const auth = useAuthStore();
+const route = useRoute();
 const input2FA = ref('');
 const error2FA = ref('');
 const hasPassed2FA = ref(localStorage.getItem('dash_2fa_passed') === 'true');
@@ -146,6 +198,16 @@ const hasPassed2FA = ref(localStorage.getItem('dash_2fa_passed') === 'true');
 const isAuthorized = computed(() => {
   return auth.isAuthenticated && hasPassed2FA.value;
 });
+
+const isRetentionRoute = computed(() => route.path.startsWith('/dash/retention'));
+
+const retentionMenuItems = [
+  { to: '/dash/retention', label: 'Visão geral', icon: '📊' },
+  { to: '/dash/retention/roulette', label: 'Configurações da roleta', icon: '🎡' },
+  { to: '/dash/retention/prizes', label: 'Gerenciamento de prêmios', icon: '🎰' },
+  { to: '/dash/retention/daily-bonus', label: 'Bônus diário', icon: '📅' },
+  { to: '/dash/retention/promotion', label: 'Configurações promocionais', icon: '🎁' },
+];
 
 function verify2FACode() {
   const configuredPin = localStorage.getItem('dash_2fa_pin') || '123456';

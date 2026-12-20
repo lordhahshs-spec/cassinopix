@@ -6,6 +6,11 @@ import AffiliatesView from './Pages/AffiliatesView.vue';
 import GamePlayView from './Pages/GamePlayView.vue';
 import AdminDashboardView from './Pages/AdminDashboardView.vue';
 import AdminSettingsView from './Pages/AdminSettingsView.vue';
+import AdminRetentionOverviewView from './Pages/AdminRetentionOverviewView.vue';
+import AdminRetentionRouletteView from './Pages/AdminRetentionRouletteView.vue';
+import AdminRetentionPrizesView from './Pages/AdminRetentionPrizesView.vue';
+import AdminRetentionDailyBonusView from './Pages/AdminRetentionDailyBonusView.vue';
+import AdminRetentionPromoView from './Pages/AdminRetentionPromoView.vue';
 import CallbacksView from './Pages/CallbacksView.vue';
 import AffiliateDashboardView from './Pages/AffiliateDashboardView.vue';
 
@@ -22,6 +27,13 @@ const routes = [
   { path: '/dash', name: 'admin-dashboard', component: AdminDashboardView },
   { path: '/dash/callbacks', name: 'admin-callbacks', component: CallbacksView },
   { path: '/dash/settings', name: 'admin-settings', component: AdminSettingsView },
+
+  // Admin / Retenção (Roleta, Prêmios, Bônus Diário, Promoções)
+  { path: '/dash/retention', name: 'admin-retention-overview', component: AdminRetentionOverviewView, meta: { requiresAdmin: true } },
+  { path: '/dash/retention/roulette', name: 'admin-retention-roulette', component: AdminRetentionRouletteView, meta: { requiresAdmin: true } },
+  { path: '/dash/retention/prizes', name: 'admin-retention-prizes', component: AdminRetentionPrizesView, meta: { requiresAdmin: true } },
+  { path: '/dash/retention/daily-bonus', name: 'admin-retention-daily-bonus', component: AdminRetentionDailyBonusView, meta: { requiresAdmin: true } },
+  { path: '/dash/retention/promotion', name: 'admin-retention-promotion', component: AdminRetentionPromoView, meta: { requiresAdmin: true } },
 
   // Compatibility redirect for /callbacks -> /dash/callbacks
   { path: '/callbacks', redirect: '/dash/callbacks' },

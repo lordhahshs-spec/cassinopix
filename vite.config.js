@@ -89,6 +89,10 @@ function previewSpaPlugin() {
     const serverlessRoutes = {
         '/api/admin/adjust_balance': './api/admin/adjust_balance.js',
         '/api/admin/seed_admin': './api/admin/seed_admin.js',
+        '/api/admin/retention/overview': './api/admin/retention/overview.js',
+        '/api/admin/retention/settings': './api/admin/retention/settings.js',
+        '/api/admin/retention/prizes': './api/admin/retention/prizes.js',
+        '/api/admin/retention/daily-bonus': './api/admin/retention/daily-bonus.js',
         '/api/games/launch': './api/games/launch.js',
         '/api/deposits/create': './api/deposits/create.js',
         '/api/deposits/status': './api/deposits/status.js',
