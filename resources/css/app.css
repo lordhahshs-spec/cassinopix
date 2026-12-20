@@ -60,3 +60,13 @@ body {
     radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
   background-size: auto, auto, auto, 22px 22px;
 }
+
+/* Footer background harmonized with the main casino background */
+.casino-footer {
+  background-color: #111317;
+  background-image:
+    radial-gradient(720px 240px at 50% 0%, rgba(255, 192, 0, 0.05), transparent 70%),
+    radial-gradient(600px 220px at 100% 100%, rgba(16, 185, 129, 0.035), transparent 65%),
+    radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: auto, auto, 22px 22px;
+}
