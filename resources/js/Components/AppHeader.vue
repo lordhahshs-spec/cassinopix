@@ -1,5 +1,5 @@
 <template>
-  <header class="sticky top-0 z-40 bg-[#141414]/95 backdrop-blur-md border-b border-[#22242a] py-2.5 sm:py-3 transition-all">
+  <header class="sticky top-0 z-40 bg-[#0a0a0c]/70 backdrop-blur-md border-b border-[#FFC000]/15 py-2.5 sm:py-3 transition-all">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
       <!-- Left side: Logo -->
       <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
