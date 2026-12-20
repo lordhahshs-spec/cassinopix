@@ -101,7 +101,7 @@
 
             <div class="flex items-center justify-between pt-2.5 border-t border-[#2b2f3a]">
               <span class="text-sm font-bold text-white">Total a receber</span>
-              <span class="text-base font-black text-emerald-400">{{ formatBRL(totalAmount) }}</span>
+              <span class="text-base font-black text-[#FFC000]">{{ formatBRL(totalAmount) }}</span>
             </div>
           </div>
 
@@ -117,12 +117,12 @@
 
         <!-- PIX QR Code Generated Screen -->
         <div v-else class="text-center space-y-4">
-          <div class="w-16 h-16 mx-auto rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 text-3xl">
+          <div class="w-16 h-16 mx-auto rounded-full bg-[#FFC000]/20 flex items-center justify-center text-[#FFC000] text-3xl">
             ✓
           </div>
           <div>
             <h4 class="font-extrabold text-white text-lg">PIX Copia e Cola Gerado</h4>
-            <p class="text-xs text-gray-400">Valor a pagar: <strong class="text-emerald-400 text-sm">{{ formatBRL(safeAmount) }}</strong></p>
+            <p class="text-xs text-gray-400">Valor a pagar: <strong class="text-[#FFC000] text-sm">{{ formatBRL(safeAmount) }}</strong></p>
           </div>
 
           <!-- Fake QR display -->
@@ -152,7 +152,7 @@
           <!-- Simulate Payment -->
           <button
             @click="simulatePayment"
-            class="w-full py-2.5 bg-[#252831] hover:bg-emerald-500 hover:text-black text-emerald-400 font-bold text-xs rounded-xl border border-emerald-500/30 transition"
+            class="w-full py-2.5 bg-[#252831] hover:bg-[#FFC000] hover:text-black text-[#FFC000] font-bold text-xs rounded-xl border border-[#FFC000]/30 transition"
           >
             Simular Pagamento Concluído
           </button>

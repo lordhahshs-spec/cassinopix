@@ -18,7 +18,7 @@
           <!-- Balance Pill -->
           <div class="bg-[#1c1e24] border border-[#2b2f3a] rounded-xl px-2.5 sm:px-3 py-1 sm:py-1.5 flex items-center gap-1.5 sm:gap-2">
             <span class="text-[10px] sm:text-xs font-semibold text-gray-400 hidden xs:inline">Saldo:</span>
-            <span class="text-xs sm:text-sm font-black text-emerald-400 whitespace-nowrap">
+            <span class="text-xs sm:text-sm font-black text-[#FFC000] whitespace-nowrap">
               R$ {{ Number(auth.balance).toFixed(2).replace('.', ',') }}
             </span>
           </div>
@@ -26,7 +26,7 @@
           <!-- Deposit Button -->
           <button
             @click="auth.openDepositModal"
-            class="bg-gradient-to-r from-[#10b981] to-[#059669] hover:from-[#059669] hover:to-[#047857] text-white font-bold text-xs sm:text-sm px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl shadow-lg shadow-emerald-500/20 flex items-center gap-1 sm:gap-1.5 transition transform active:scale-95"
+            class="bg-gradient-to-r from-[#FFC000] to-[#FFA000] hover:from-[#FFD033] hover:to-[#FFB020] text-black font-bold text-xs sm:text-sm px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl shadow-lg shadow-yellow-500/20 flex items-center gap-1 sm:gap-1.5 transition transform active:scale-95"
           >
             <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />

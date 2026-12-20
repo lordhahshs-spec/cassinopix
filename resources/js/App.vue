@@ -31,7 +31,7 @@
 
         <button
           @click="auth.isAuthenticated ? auth.openDepositModal() : auth.openAuthModal('login')"
-          class="flex-shrink-0 flex items-center justify-center -mt-5 w-12 h-12 rounded-full bg-gradient-to-tr from-[#10b981] to-[#34d399] text-white shadow-lg shadow-emerald-500/30 border-2 border-[#141414] active:scale-95 transition"
+          class="flex-shrink-0 flex items-center justify-center -mt-5 w-12 h-12 rounded-full bg-gradient-to-tr from-[#FFC000] to-[#FFA000] text-black shadow-lg shadow-yellow-500/30 border-2 border-[#141414] active:scale-95 transition"
           aria-label="Depositar"
         >
           <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
