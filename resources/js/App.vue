@@ -29,17 +29,6 @@
           <span>Início</span>
         </router-link>
 
-        <router-link
-          to="/casino"
-          class="flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition text-[11px] font-bold"
-          :class="$route.path === '/casino' ? 'text-[#FFC000]' : 'text-gray-400 hover:text-gray-200'"
-        >
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16v12H4zM9 6v12M15 6v12M7 9h.01M17 9h.01" />
-          </svg>
-          <span>Cassino</span>
-        </router-link>
-
         <button
           @click="auth.isAuthenticated ? auth.openDepositModal() : auth.openAuthModal('login')"
           class="flex flex-col items-center justify-center -mt-5 w-12 h-12 rounded-full bg-gradient-to-tr from-[#10b981] to-[#34d399] text-white shadow-lg shadow-emerald-500/30 border-2 border-[#141414] active:scale-95 transition"
