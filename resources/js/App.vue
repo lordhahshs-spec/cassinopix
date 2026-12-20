@@ -105,17 +105,6 @@
         </router-link>
 
         <button
-          type="button"
-          aria-label="Roleta"
-          class="flex items-center gap-2 px-4 py-2.5 rounded-full text-[12px] leading-none font-bold whitespace-nowrap transition duration-200 active:scale-95 text-gray-200 hover:text-white hover:bg-white/5"
-        >
-          <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9H4.5a2.5 2.5 0 010-5H6M18 9h1.5a2.5 2.5 0 000-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0012 0V2z" />
-          </svg>
-          <span>Roleta</span>
-        </button>
-
-        <button
           @click="auth.isAuthenticated ? auth.openDepositModal() : auth.openAuthModal('login')"
           class="flex items-center gap-1.5 px-5 py-2.5 rounded-full text-[12px] leading-none font-extrabold whitespace-nowrap bg-gradient-to-r from-[#FFC000] to-[#FFA000] text-black shadow-md shadow-yellow-500/20 transition duration-200 hover:brightness-110 active:scale-95"
           aria-label="Depositar"
@@ -124,6 +113,17 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
           </svg>
           <span>Depositar</span>
+        </button>
+
+        <button
+          type="button"
+          aria-label="Roleta"
+          class="flex items-center gap-2 px-4 py-2.5 rounded-full text-[12px] leading-none font-bold whitespace-nowrap transition duration-200 active:scale-95 text-gray-200 hover:text-white hover:bg-white/5"
+        >
+          <svg class="w-[18px] h-[18px] flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 9H4.5a2.5 2.5 0 010-5H6M18 9h1.5a2.5 2.5 0 000-5H18M4 22h16M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0012 0V2z" />
+          </svg>
+          <span>Roleta</span>
         </button>
 
         <button
