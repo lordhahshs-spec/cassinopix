@@ -1,0 +1,29 @@
+{
+  "version": 2,
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/$1"
+    },
+    {
+      "source": "/proftgames/gold_api/user_balance",
+      "destination": "/api/gold_api/user_balance"
+    },
+    {
+      "source": "/proftgames/gold_api/game_callback",
+      "destination": "/api/gold_api/game_callback"
+    },
+    {
+      "source": "/proftgames/(.*)/gold_api/user_balance",
+      "destination": "/api/gold_api/user_balance"
+    },
+    {
+      "source": "/proftgames/(.*)/gold_api/game_callback",
+      "destination": "/api/gold_api/game_callback"
+    },
+    {
+      "source": "/((?!assets/|build/|storage/|api/|favicon.ico|robots.txt).*)",
+      "destination": "/index.html"
+    }
+  ]
+}

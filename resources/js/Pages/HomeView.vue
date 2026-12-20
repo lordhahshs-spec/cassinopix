@@ -1,0 +1,177 @@
+<template>
+  <div class="space-y-4 sm:space-y-5 lg:space-y-6">
+    <!-- Hero Carrossel -->
+    <AppCarousel />
+
+    <!-- Busca + Categorias -->
+    <div class="space-y-2.5">
+      <!-- Search Input -->
+      <div class="relative w-full">
+        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+        </svg>
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="Buscar jogo (ex: Tiger, Mines)..."
+          class="w-full bg-[#121317] border border-[#2b2f3a] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFC000] transition"
+        />
+      </div>
+
+      <!-- Categorias Circulares -->
+      <div class="flex items-start justify-center gap-4 sm:gap-6">
+      <button
+        @click="selectedCategory = 'all'"
+        class="flex flex-col items-center gap-1 flex-shrink-0 group"
+      >
+        <span
+          class="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center border transition transform active:scale-95"
+          :class="selectedCategory === 'all' ? 'bg-[#FFC000] text-black border-[#FFC000] shadow-lg shadow-yellow-500/25' : 'bg-[#1c1e24] text-gray-300 border-[#2b2f3a] hover:border-[#FFC000]/50 hover:text-white'"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
+          </svg>
+        </span>
+        <span class="text-[10px] sm:text-[11px] font-bold whitespace-nowrap transition" :class="selectedCategory === 'all' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
+          Todos
+        </span>
+      </button>
+
+      <button
+        @click="selectedCategory = 'pgsoft'"
+        class="flex flex-col items-center gap-1 flex-shrink-0 group"
+      >
+        <span
+          class="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center border transition transform active:scale-95"
+          :class="selectedCategory === 'pgsoft' ? 'bg-[#FFC000] text-black border-[#FFC000] shadow-lg shadow-yellow-500/25' : 'bg-[#1c1e24] text-gray-300 border-[#2b2f3a] hover:border-[#FFC000]/50 hover:text-white'"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 6h10a5 5 0 015 5v2a4 4 0 01-7 3l-1-1H10l-1 1a4 4 0 01-7-3v-2a5 5 0 015-5zM8 12h4M10 10v4M15.5 11h.01M17.5 13h.01" />
+          </svg>
+        </span>
+        <span class="text-[10px] sm:text-[11px] font-bold whitespace-nowrap transition" :class="selectedCategory === 'pgsoft' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
+          PG Soft
+        </span>
+      </button>
+
+      <button
+        @click="selectedCategory = 'pragmatic'"
+        class="flex flex-col items-center gap-1 flex-shrink-0 group"
+      >
+        <span
+          class="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center border transition transform active:scale-95"
+          :class="selectedCategory === 'pragmatic' ? 'bg-[#FFC000] text-black border-[#FFC000] shadow-lg shadow-yellow-500/25' : 'bg-[#1c1e24] text-gray-300 border-[#2b2f3a] hover:border-[#FFC000]/50 hover:text-white'"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 2L4 14h7l-1 8 9-12h-7z" />
+          </svg>
+        </span>
+        <span class="text-[10px] sm:text-[11px] font-bold whitespace-nowrap transition" :class="selectedCategory === 'pragmatic' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
+          Pragmatic
+        </span>
+      </button>
+      </div>
+    </div>
+
+    <OrnamentDivider />
+
+    <!-- Featured Section: Fortune & Populares -->
+    <section v-if="selectedCategory === 'all' || selectedCategory === 'featured'">
+      <div class="flex items-center justify-between mb-2 sm:mb-3">
+        <div class="flex items-center gap-2">
+          <h3 class="title-glow text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#FFE49B]">Jogos em Alta</h3>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3 md:gap-3.5">
+        <GameCard
+          v-for="game in featuredGames"
+          :key="game.id"
+          :game="game"
+        />
+      </div>
+    </section>
+
+    <!-- PG Soft Slots -->
+    <section v-if="selectedCategory === 'all' || selectedCategory === 'pgsoft'">
+      <div class="flex items-center justify-between mb-2 sm:mb-3">
+        <div class="flex items-center gap-2">
+          <h3 class="title-glow text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#FFE49B]">PG Soft</h3>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3 md:gap-3.5">
+        <GameCard
+          v-for="game in pgGames"
+          :key="game.id"
+          :game="game"
+        />
+      </div>
+    </section>
+
+    <!-- Pragmatic Play -->
+    <section v-if="selectedCategory === 'all' || selectedCategory === 'pragmatic'">
+      <div class="flex items-center justify-between mb-2 sm:mb-3">
+        <div class="flex items-center gap-2">
+          <h3 class="title-glow text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#FFE49B]">Pragmatic Play</h3>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3 md:gap-3.5">
+        <GameCard
+          v-for="game in pragmaticGames"
+          :key="game.id"
+          :game="game"
+        />
+      </div>
+    </section>
+  </div>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue';
+import AppCarousel from '../Components/AppCarousel.vue';
+import GameCard from '../Components/GameCard.vue';
+import OrnamentDivider from '../Components/OrnamentDivider.vue';
+
+const selectedCategory = ref('all');
+const searchQuery = ref('');
+
+const pgSoftProvider = { id: 1, name: 'PG Soft', code: 'PGSOFT' };
+const pragmaticProvider = { id: 2, name: 'Pragmatic Play', code: 'PRAGMATICGS' };
+
+const allGames = [
+  // PG Soft
+  { id: 1, provider_id: 1, game_name: 'Fortune Tiger', game_code: 'fortune-tiger', cover: '/storage/ProftGames/PGSOFT_fortune-tiger.avif', is_featured: 1, provider: pgSoftProvider },
+  { id: 2, provider_id: 1, game_name: 'Fortune Ox', game_code: 'fortune-ox', cover: '/storage/ProftGames/PGSOFT_fortune-ox.avif', is_featured: 1, provider: pgSoftProvider },
+  { id: 3, provider_id: 1, game_name: 'Fortune Rabbit', game_code: 'fortune-rabbit', cover: '/storage/ProftGames/PGSOFT_fortune-rabbit.avif', is_featured: 1, provider: pgSoftProvider },
+  { id: 4, provider_id: 1, game_name: 'Fortune Dragon', game_code: 'fortune-dragon', cover: '/storage/ProftGames/PGSOFT_fortune-dragon.avif', is_featured: 1, provider: pgSoftProvider },
+  { id: 5, provider_id: 1, game_name: 'Fortune Mouse', game_code: 'fortune-mouse', cover: '/storage/ProftGames/PGSOFT_fortune-mouse.avif', is_featured: 1, provider: pgSoftProvider },
+  { id: 6, provider_id: 1, game_name: 'Ganesha Gold', game_code: 'ganesha-gold', cover: '/storage/ProftGames/PGSOFT_ganesha-gold.avif', is_featured: 1, provider: pgSoftProvider },
+  { id: 7, provider_id: 1, game_name: 'Double Fortune', game_code: 'double-fortune', cover: '/storage/ProftGames/PGSOFT_double-fortune.avif', is_featured: 0, provider: pgSoftProvider },
+  { id: 8, provider_id: 1, game_name: 'Bikini Paradise', game_code: 'bikini-paradise', cover: '/storage/ProftGames/PGSOFT_bikini-paradise.avif', is_featured: 0, provider: pgSoftProvider },
+  { id: 9, provider_id: 1, game_name: 'Jungle Delight', game_code: 'jungle-delight', cover: '/storage/ProftGames/PGSOFT_jungle-delight.avif', is_featured: 0, provider: pgSoftProvider },
+  { id: 10, provider_id: 1, game_name: 'Dragon Tiger Luck', game_code: 'dragon-tiger-luck', cover: '/storage/ProftGames/PGSOFT_dragon-tiger-luck.avif', is_featured: 0, provider: pgSoftProvider },
+
+  // Pragmatic Play
+  { id: 11, provider_id: 2, game_name: 'Gates of Olympus', game_code: 'vs20olympgate', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs20olympgate.png', is_featured: 1, provider: pragmaticProvider },
+  { id: 12, provider_id: 2, game_name: 'Sweet Bonanza', game_code: 'vs20fruitsw', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs20fruitsw.png', is_featured: 1, provider: pragmaticProvider },
+  { id: 13, provider_id: 2, game_name: 'Sugar Rush', game_code: 'vs20sugarrush', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs20sugarrush.png', is_featured: 0, provider: pragmaticProvider },
+  { id: 14, provider_id: 2, game_name: 'Big Bass Bonanza', game_code: 'vs10bbbonanza', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs10bbbonanza.png', is_featured: 0, provider: pragmaticProvider },
+  { id: 15, provider_id: 2, game_name: 'The Dog House', game_code: 'vs20doghouse', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs20doghouse.png', is_featured: 0, provider: pragmaticProvider },
+  { id: 16, provider_id: 2, game_name: 'Starlight Princess', game_code: 'vs20starlight', cover: '/storage/ProftGames/PRAGMATIC_PLAY_vs20starlight.png', is_featured: 0, provider: pragmaticProvider },
+];
+
+const filteredGames = computed(() => {
+  let list = allGames;
+  if (searchQuery.value.trim()) {
+    const q = searchQuery.value.toLowerCase().trim();
+    list = list.filter((g) => g.game_name.toLowerCase().includes(q) || (g.game_code && g.game_code.toLowerCase().includes(q)));
+  }
+  return list;
+});
+
+const featuredGames = computed(() => filteredGames.value.filter((g) => g.is_featured === 1));
+const pgGames = computed(() => filteredGames.value.filter((g) => g.provider_id === 1));
+const pragmaticGames = computed(() => filteredGames.value.filter((g) => g.provider_id === 2));
+</script>

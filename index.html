@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="pt_BR" class="dark">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no, shrink-to-fit=no">
+  <title>PlayCassino</title>
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#FFC000">
+  <meta name="csrf-token" content="preview-csrf-token">
+  <link rel="icon" type="image/png" href="/assets/images/favicon.png">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="stylesheet" href="/assets/css/fontawesome.min.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=Montserrat:ital,wght@0,100..900;1,100..900&family=Roboto+Condensed:wght@300;400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/css/toast-reskin.css?v=2">
+  <link rel="stylesheet" href="/assets/css/perfil-saque.css?v=2">
+  <link rel="stylesheet" href="/assets/css/roleta.css?v=2">
+  <script src="/assets/js/bonus-float.js?v=1" defer></script>
+</head>
+
+<body color-theme="dark" class="text-gray-300 bg-[#141414]">
+  <div id="EclipeGaming"></div>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/flowbite/2.0.0/datepicker.min.js"></script>
+  <script>
+    window._token = 'preview-csrf-token';
+    const defaultSetting = {
+      id: 1,
+      software_name: 'GamesPix',
+      software_description: 'Aposte com confiança no melhor cassino online com saques via PIX imediatos.',
+      currency_code: 'BRL',
+      decimal_format: 'dot',
+      currency_position: 'left',
+      prefix: 'R$',
+      storage: 'local',
+      min_deposit: 10,
+      max_deposit: 10000,
+      min_withdrawal: 20,
+      max_withdrawal: 5000,
+      initial_bonus: 0,
+      suitpay_is_enable: 1,
+      disable_spin: 0
+    };
+    if (!localStorage.getItem('setting')) {
+      localStorage.setItem('setting', JSON.stringify(defaultSetting));
+    }
+  </script>
+  <script src="/assets/js/mock-api.js?v=2"></script>
+  <script type="module" src="/resources/js/app.js"></script>
+</body>
+
+</html>

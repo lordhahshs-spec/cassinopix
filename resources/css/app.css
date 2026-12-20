@@ -1,0 +1,76 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --ci-primary-color: #FFC000;
+  --navtop-color-dark: #141414;
+  --ci-promotion-background-color: #FF4C1E;
+  --sidebar-color-dark: #141414;
+  --ci-primary-opacity-color: #2c2e2c;
+  --background-base: #141414;
+  --ci-secundary-color: #0c0c0c;
+  --title-color: #ffffff;
+  --text-color: #d1d5db;
+  --sub-text-color: #9ca3af;
+  --card-color: #1C1E22;
+}
+
+body {
+  background-color: #141414;
+  color: #d1d5db;
+  font-family: 'Roboto Condensed', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+  margin: 0;
+  padding: 0;
+  min-height: 100vh;
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #141414;
+}
+::-webkit-scrollbar-thumb {
+  background: #2a2e39;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #FFC000;
+}
+
+/* Hide scrollbar for horizontal carousels / category rows */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Deep dark base behind the decorative graphic layer */
+.casino-bg {
+  background-color: #060607;
+  background-image:
+    radial-gradient(1200px 620px at 15% -5%, rgba(255, 192, 0, 0.06), transparent 60%),
+    radial-gradient(1200px 620px at 85% -5%, rgba(255, 192, 0, 0.06), transparent 60%),
+    radial-gradient(rgba(255, 224, 150, 0.028) 1px, transparent 1px);
+  background-size: auto, auto, 28px 28px;
+}
+
+/* Footer harmonized with the main casino background (semi-transparent to reveal the graphic layer) */
+.casino-footer {
+  background-color: rgba(6, 6, 8, 0.72);
+  background-image:
+    linear-gradient(120deg, transparent 38%, rgba(255, 192, 0, 0.06) 50%, transparent 62%),
+    radial-gradient(720px 240px at 50% 0%, rgba(255, 192, 0, 0.09), transparent 70%),
+    radial-gradient(520px 220px at 0% 100%, rgba(255, 170, 0, 0.06), transparent 65%),
+    radial-gradient(520px 220px at 100% 100%, rgba(255, 170, 0, 0.06), transparent 65%);
+}
+
+/* Subtle golden glow for section titles */
+.title-glow {
+  text-shadow: 0 0 18px rgba(255, 192, 0, 0.25);
+}
