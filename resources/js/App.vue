@@ -20,10 +20,10 @@
       </div>
 
       <!-- Mobile Bottom Navigation Bar (Dynamic & Responsive) -->
-      <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#121316]/95 backdrop-blur-md border-t border-[#22242a] px-2 sm:px-4 py-1.5 flex items-center justify-around shadow-2xl">
+      <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#121316]/95 backdrop-blur-md border-t border-[#22242a] px-1 sm:px-4 py-1.5 flex items-center justify-between shadow-2xl">
         <router-link
           to="/"
-          class="flex flex-col items-center justify-center gap-0.5 px-2 sm:px-3 py-1.5 rounded-xl transition text-[10px] sm:text-[11px] leading-none font-bold whitespace-nowrap"
+          class="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 sm:px-3 py-1.5 rounded-xl transition text-[10px] sm:text-[11px] leading-none font-bold whitespace-nowrap"
           :class="$route.path === '/' ? 'text-[#FFC000]' : 'text-gray-400 hover:text-gray-200'"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -31,6 +31,19 @@
           </svg>
           <span>Início</span>
         </router-link>
+
+        <button
+          type="button"
+          class="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 sm:px-3 py-1.5 rounded-xl transition text-[10px] sm:text-[11px] leading-none font-bold whitespace-nowrap text-gray-400 hover:text-gray-200"
+          aria-label="Roleta"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+            <circle cx="12" cy="12" r="2.5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v6.5M12 14.5V21M3 12h6.5M14.5 12H21M5.6 5.6l4.6 4.6M13.8 13.8l4.6 4.6M18.4 5.6l-4.6 4.6M10.2 13.8l-4.6 4.6" />
+          </svg>
+          <span>Roleta</span>
+        </button>
 
         <button
           @click="auth.isAuthenticated ? auth.openDepositModal() : auth.openAuthModal('login')"
@@ -44,7 +57,7 @@
 
         <router-link
           to="/promotions"
-          class="flex flex-col items-center justify-center gap-0.5 px-2 sm:px-3 py-1.5 rounded-xl transition text-[10px] sm:text-[11px] leading-none font-bold whitespace-nowrap"
+          class="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 sm:px-3 py-1.5 rounded-xl transition text-[10px] sm:text-[11px] leading-none font-bold whitespace-nowrap"
           :class="$route.path === '/promotions' ? 'text-[#FFC000]' : 'text-gray-400 hover:text-gray-200'"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -55,7 +68,7 @@
 
         <button
           @click="onProfileClick"
-          class="flex flex-col items-center justify-center gap-0.5 px-2 sm:px-3 py-1.5 rounded-xl transition text-[10px] sm:text-[11px] leading-none font-bold whitespace-nowrap text-gray-400 hover:text-gray-200"
+          class="flex-1 min-w-0 flex flex-col items-center justify-center gap-0.5 px-1 sm:px-3 py-1.5 rounded-xl transition text-[10px] sm:text-[11px] leading-none font-bold whitespace-nowrap text-gray-400 hover:text-gray-200"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
