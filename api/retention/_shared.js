@@ -392,7 +392,12 @@ export async function buildDailyBonusState(profileId) {
     can_claim: canClaim,
     sequence_reset: sequenceReset,
     next_available_at: nextAvailableIso,
-    seconds_until_next: canClaim ? 0 : Math.max(0, Math.ceil((nextAvailableMs - nowMs) / 1000)),
+    // Usa a mesma margem (SKEW_MS) da liberação: 0 quando não há horário ou
+    // quando a coleta já está liberada.
+    seconds_until_next:
+      canClaim || nextAvailableMs == null
+        ? 0
+        : Math.max(0, Math.ceil((nextAvailableMs + SKEW_MS - nowMs) / 1000)),
     last_claim_at: toIso(state?.last_claim_at),
     total_claims: state ? Number(state.total_claims) || 0 : 0,
     interval_hours: intervalHours,

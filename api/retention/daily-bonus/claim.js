@@ -5,7 +5,6 @@ import {
   resolveRetentionPlayer,
   getClientIp,
   buildDailyBonusState,
-  assertDailyBonusStateConsistent,
   RetentionError,
 } from '../_shared.js';
 
@@ -63,21 +62,10 @@ export default async function handler(req, res) {
     // Qualquer user_id enviado pelo cliente é ignorado propositalmente.
     const ip = getClientIp(req);
 
-    // Estado inconsistente (next_available_at inválido com registro existente)
-    // bloqueia a coleta antes de chamar a RPC.
-    try {
-      await assertDailyBonusStateConsistent(profileId);
-    } catch (stateErr) {
-      if (stateErr instanceof RetentionError) {
-        return res.status(stateErr.status || 503).json({
-          status: false,
-          code: stateErr.code,
-          error: stateErr.message,
-        });
-      }
-      throw stateErr;
-    }
-
+    // A RPC claim_daily_bonus é a autoridade final: valida disponibilidade,
+    // intervalo, idempotência (mesmo request_id devolve a coleta já feita) e
+    // aplica o crédito de forma transacional. Nenhuma verificação prévia pode
+    // impedir uma tentativa repetida de chegar até ela.
     let rpc = null;
     try {
       const { data, error } = await supabaseAdmin.rpc('claim_daily_bonus', {
