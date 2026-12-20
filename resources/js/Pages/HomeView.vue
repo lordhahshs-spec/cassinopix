@@ -153,28 +153,6 @@
         />
       </div>
     </section>
-
-    <!-- Promo Banner Box -->
-    <div class="rounded-2xl bg-gradient-to-r from-emerald-950 via-[#10291f] to-[#0c1e17] border border-emerald-500/20 p-5 sm:p-7 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 shadow-xl">
-      <div class="space-y-2 text-center md:text-left">
-        <span class="text-xs font-black uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full">
-          PIX RÁPIDO & GARANTIDO
-        </span>
-        <h3 class="text-xl sm:text-2xl font-black text-white">
-          Deposite e jogue sem enrolação!
-        </h3>
-        <p class="text-xs sm:text-sm text-gray-300 max-w-xl">
-          Depósitos creditados na hora com QR Code PIX e saques enviados direto para a sua chave cadastrada.
-        </p>
-      </div>
-
-      <button
-        @click="auth.openDepositModal"
-        class="px-6 py-3 bg-emerald-500 hover:bg-emerald-400 text-black font-black text-sm rounded-xl shadow-lg shadow-emerald-500/20 transition transform active:scale-95 whitespace-nowrap"
-      >
-        Depositar Agora
-      </button>
-    </div>
   </div>
 </template>
 
@@ -182,9 +160,7 @@
 import { ref, computed } from 'vue';
 import AppCarousel from '../Components/AppCarousel.vue';
 import GameCard from '../Components/GameCard.vue';
-import { useAuthStore } from '../Stores/auth';
 
-const auth = useAuthStore();
 const selectedCategory = ref('all');
 const searchQuery = ref('');
 
