@@ -17,11 +17,12 @@
 
       <!-- Banner Content -->
       <div class="relative z-20 max-w-lg space-y-2 sm:space-y-3">
-        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-xs font-black bg-[#FFC000] text-black uppercase tracking-wider">
+        <span class="inline-flex items-center px-2.5 py-0.5 sm:px-3 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-black bg-[#FFC000] text-black uppercase tracking-widest">
           DOBRE SEU SALDO
         </span>
-        <h2 class="text-xl xs:text-2xl sm:text-3xl md:text-4xl font-extrabold text-white leading-tight">
-          BÔNUS DE 100% NO 1º DEPÓSITO
+        <h2 class="text-xl xs:text-2xl sm:text-3xl md:text-4xl font-extrabold text-white leading-[1.12] tracking-tight">
+          BÔNUS DE <span class="text-[#FFC000]">100%</span>
+          <span class="block">NO 1º DEPÓSITO</span>
         </h2>
         <p class="text-xs sm:text-sm text-gray-300 font-medium line-clamp-2 max-w-md">
           Deposite via PIX e dobre seu saldo instantaneamente para jogar no Fortune Tiger!
