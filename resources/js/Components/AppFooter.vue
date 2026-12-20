@@ -1,6 +1,8 @@
 <template>
-  <footer class="casino-footer border-t border-[#1d1f27] shadow-[0_-12px_40px_-20px_rgba(255,192,0,0.25)] mt-8 sm:mt-10 text-gray-400 text-xs">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-5">
+  <footer class="casino-footer relative z-10 border-t border-[#1d1f27] shadow-[0_-12px_40px_-20px_rgba(255,192,0,0.25)] mt-8 sm:mt-10 text-gray-400 text-xs">
+    <!-- Golden ornamental top divider -->
+    <OrnamentDivider class="opacity-90" />
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-2 pb-6 sm:pb-8 space-y-5">
       <!-- Top: Brand & essential links -->
       <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
         <router-link to="/" class="flex items-center gap-2.5 group">
@@ -24,3 +26,7 @@
     </div>
   </footer>
 </template>
+
+<script setup>
+import OrnamentDivider from './OrnamentDivider.vue';
+</script>

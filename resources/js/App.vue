@@ -4,12 +4,15 @@
     <AdminLayout v-if="isAdminRoute" />
 
     <!-- Default Game Casino Layout -->
-    <div v-else class="min-h-screen casino-bg text-[#d1d5db] flex flex-col font-sans selection:bg-[#FFC000] selection:text-black overflow-x-clip">
+    <div v-else class="relative min-h-screen casino-bg text-[#d1d5db] flex flex-col font-sans selection:bg-[#FFC000] selection:text-black overflow-x-clip">
+      <!-- Camada gráfica decorativa (fundo) -->
+      <DecorativeBackground />
+
       <!-- Top Navigation -->
       <AppHeader />
 
       <!-- Main Content Area -->
-      <div class="flex-1 max-w-7xl w-full mx-auto pb-20 md:pb-6">
+      <div class="relative z-10 flex-1 max-w-7xl w-full mx-auto pb-20 md:pb-6">
         <!-- Page View Router -->
         <main class="flex-1 px-3 sm:px-6 lg:px-8 py-3 sm:py-4 lg:py-5 min-w-0">
           <router-view />
@@ -76,6 +79,7 @@ import { computed, onMounted } from 'vue';
 import { useRoute } from 'vue-router';
 import AppHeader from './Components/AppHeader.vue';
 import AppFooter from './Components/AppFooter.vue';
+import DecorativeBackground from './Components/DecorativeBackground.vue';
 import AuthModal from './Components/AuthModal.vue';
 import DepositModal from './Components/DepositModal.vue';
 import AdminLayout from './Layouts/AdminLayout.vue';

@@ -50,31 +50,22 @@ body {
   scrollbar-width: none;
 }
 
-/* Subtle layered background: cinematic gold light beams, glows and faint dot texture */
+/* Deep dark base behind the decorative graphic layer */
 .casino-bg {
-  background-color: #0d0d10;
+  background-color: #08080a;
   background-image:
-    linear-gradient(118deg, transparent 34%, rgba(255, 192, 0, 0.06) 47%, rgba(255, 192, 0, 0.012) 54%, transparent 66%),
-    linear-gradient(298deg, transparent 40%, rgba(255, 192, 0, 0.045) 52%, transparent 63%),
-    radial-gradient(900px 520px at 6% -8%, rgba(255, 192, 0, 0.12), transparent 60%),
-    radial-gradient(1000px 620px at 102% 2%, rgba(255, 170, 0, 0.10), transparent 58%),
-    radial-gradient(900px 700px at 50% 118%, rgba(255, 192, 0, 0.06), transparent 62%),
-    radial-gradient(520px 420px at -5% 58%, rgba(255, 192, 0, 0.06), transparent 70%),
-    radial-gradient(520px 420px at 105% 68%, rgba(255, 192, 0, 0.06), transparent 70%),
-    radial-gradient(rgba(255, 224, 150, 0.055) 1px, transparent 1px);
-  background-size: auto, auto, auto, auto, auto, auto, auto, 26px 26px;
+    radial-gradient(1200px 720px at 50% -10%, rgba(255, 192, 0, 0.05), transparent 62%),
+    radial-gradient(1000px 720px at 50% 116%, rgba(255, 192, 0, 0.04), transparent 62%);
 }
 
-/* Footer background harmonized with the main casino background */
+/* Footer harmonized with the main casino background (semi-transparent to reveal the graphic layer) */
 .casino-footer {
-  background-color: #0b0b0e;
+  background-color: rgba(9, 9, 12, 0.78);
   background-image:
-    linear-gradient(120deg, transparent 40%, rgba(255, 192, 0, 0.05) 50%, transparent 60%),
-    radial-gradient(720px 240px at 50% 0%, rgba(255, 192, 0, 0.08), transparent 70%),
-    radial-gradient(520px 220px at 0% 100%, rgba(255, 170, 0, 0.05), transparent 65%),
-    radial-gradient(520px 220px at 100% 100%, rgba(255, 170, 0, 0.05), transparent 65%),
-    radial-gradient(rgba(255, 224, 150, 0.04) 1px, transparent 1px);
-  background-size: auto, auto, auto, auto, 24px 24px;
+    linear-gradient(120deg, transparent 38%, rgba(255, 192, 0, 0.06) 50%, transparent 62%),
+    radial-gradient(720px 240px at 50% 0%, rgba(255, 192, 0, 0.09), transparent 70%),
+    radial-gradient(520px 220px at 0% 100%, rgba(255, 170, 0, 0.06), transparent 65%),
+    radial-gradient(520px 220px at 100% 100%, rgba(255, 170, 0, 0.06), transparent 65%);
 }
 
 /* Subtle golden glow for section titles */

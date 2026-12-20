@@ -63,6 +63,8 @@
         </template>
       </div>
     </div>
+    <!-- Golden accent divider -->
+    <div class="pointer-events-none absolute -bottom-px left-1/2 -translate-x-1/2 h-px w-[72%] max-w-3xl bg-gradient-to-r from-transparent via-[#FFC000]/60 to-transparent"></div>
   </header>
 </template>
 

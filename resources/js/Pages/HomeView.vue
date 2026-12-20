@@ -73,6 +73,8 @@
       </div>
     </div>
 
+    <OrnamentDivider />
+
     <!-- Featured Section: Fortune & Populares -->
     <section v-if="selectedCategory === 'all' || selectedCategory === 'featured'">
       <div class="flex items-center justify-between mb-2 sm:mb-3">
@@ -130,6 +132,7 @@
 import { ref, computed } from 'vue';
 import AppCarousel from '../Components/AppCarousel.vue';
 import GameCard from '../Components/GameCard.vue';
+import OrnamentDivider from '../Components/OrnamentDivider.vue';
 
 const selectedCategory = ref('all');
 const searchQuery = ref('');

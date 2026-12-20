@@ -5,6 +5,8 @@
   >
     <!-- Thumbnail Container -->
     <div class="relative aspect-square w-full overflow-hidden rounded-t-2xl bg-[#121317] transform-gpu isolate">
+      <!-- Golden top accent -->
+      <div class="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#FFC000]/70 to-transparent z-20"></div>
       <img
         :src="coverUrl"
         :alt="game.game_name"
