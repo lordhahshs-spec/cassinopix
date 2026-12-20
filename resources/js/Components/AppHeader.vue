@@ -15,6 +15,24 @@
       <!-- Right side: Auth / Balance Actions -->
       <div class="flex items-center gap-1.5 sm:gap-2.5">
         <template v-if="auth.isAuthenticated">
+          <!-- Bônus diário (acesso manual ao popup) -->
+          <button
+            v-if="auth.session?.access_token !== 'supreme-token'"
+            type="button"
+            @click="dailyBonus.openManual()"
+            title="Bônus diário"
+            aria-label="Bônus diário"
+            class="relative p-1.5 sm:p-2 rounded-xl bg-[#1c1e24] hover:bg-[#252831] text-[#FFC000] border border-[#2b2f3a] hover:border-[#FFC000]/50 transition"
+          >
+            <svg class="w-4 h-4 sm:w-5 sm:h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20 12v9H4v-9M2 7h20v5H2zM12 22V7M12 7H7.5a2.5 2.5 0 010-5C11 2 12 7 12 7zm0 0h4.5a2.5 2.5 0 000-5C13 2 12 7 12 7z" />
+            </svg>
+            <span
+              v-if="dailyBonus.canClaim"
+              class="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#FFC000] shadow shadow-yellow-500/60 animate-pulse"
+            ></span>
+          </button>
+
           <!-- Balance Pill -->
           <div class="bg-[#1c1e24] border border-[#2b2f3a] rounded-xl px-2.5 sm:px-3 py-1 sm:py-1.5 flex items-center gap-1.5 sm:gap-2">
             <span class="text-[10px] sm:text-xs font-semibold text-gray-400 hidden xs:inline">Saldo:</span>
@@ -70,7 +88,9 @@
 
 <script setup>
 import { useAuthStore } from '../Stores/auth';
+import { useDailyBonusStore } from '../Stores/dailyBonus';
 
 defineEmits(['toggle-sidebar']);
 const auth = useAuthStore();
+const dailyBonus = useDailyBonusStore();
 </script>

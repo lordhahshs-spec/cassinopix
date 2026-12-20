@@ -146,6 +146,7 @@
       <!-- Modals -->
       <AuthModal />
       <DepositModal />
+      <DailyBonusModal />
 
       <!-- Footer -->
       <AppFooter />
@@ -154,18 +155,21 @@
 </template>
 
 <script setup>
-import { computed, onMounted } from 'vue';
+import { computed, onMounted, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import AppHeader from './Components/AppHeader.vue';
 import AppFooter from './Components/AppFooter.vue';
 import DecorativeBackground from './Components/DecorativeBackground.vue';
 import AuthModal from './Components/AuthModal.vue';
 import DepositModal from './Components/DepositModal.vue';
+import DailyBonusModal from './Components/DailyBonusModal.vue';
 import AdminLayout from './Layouts/AdminLayout.vue';
 import { useAuthStore } from './Stores/auth';
+import { useDailyBonusStore } from './Stores/dailyBonus';
 
 const route = useRoute();
 const auth = useAuthStore();
+const dailyBonus = useDailyBonusStore();
 
 const isAdminRoute = computed(() => {
   return route.path.startsWith('/dash');
@@ -184,4 +188,20 @@ function onProfileClick() {
 onMounted(() => {
   auth.init();
 });
+
+// Bônus diário: consulta o estado quando há sessão válida e só abre o popup
+// automaticamente na área padrão do cassino (nunca em /dash ou durante o jogo).
+watch(
+  () => [auth.session?.access_token || '', isAdminRoute.value, isGameRoute.value],
+  async ([token, adminRoute, gameRoute]) => {
+    if (!token) {
+      dailyBonus.reset();
+      return;
+    }
+    if (!adminRoute && !gameRoute) {
+      await dailyBonus.init();
+    }
+  },
+  { immediate: true }
+);
 </script>
