@@ -1,6 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import HomeView from './Pages/HomeView.vue';
-import CasinoView from './Pages/CasinoView.vue';
 import PromotionsView from './Pages/PromotionsView.vue';
 import VipView from './Pages/VipView.vue';
 import AffiliatesView from './Pages/AffiliatesView.vue';
@@ -13,7 +12,6 @@ import AffiliateDashboardView from './Pages/AffiliateDashboardView.vue';
 const routes = [
   // Casino & Public Routes
   { path: '/', name: 'home', component: HomeView },
-  { path: '/casino', name: 'casino', component: CasinoView },
   { path: '/promotions', name: 'promotions', component: PromotionsView },
   { path: '/vip', name: 'vip', component: VipView },
   { path: '/affiliates', name: 'affiliates', component: AffiliatesView },

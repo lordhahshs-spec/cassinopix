@@ -79,9 +79,6 @@
         <div class="flex items-center gap-2">
           <h3 class="text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#FFE49B]">Jogos em Alta & Mais Jogados</h3>
         </div>
-        <router-link to="/casino" class="text-xs font-bold text-[#FFC000] hover:underline flex items-center gap-1">
-          <span>Ver Todos</span> <span>→</span>
-        </router-link>
       </div>
 
       <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3 md:gap-3.5">
@@ -99,9 +96,6 @@
         <div class="flex items-center gap-2">
           <h3 class="text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#FFE49B]">PG Soft</h3>
         </div>
-        <router-link to="/casino?provider=PGSOFT" class="text-xs font-bold text-[#FFC000] hover:underline flex items-center gap-1">
-          <span>Ver Provedor</span> <span>→</span>
-        </router-link>
       </div>
 
       <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3 md:gap-3.5">
@@ -119,9 +113,6 @@
         <div class="flex items-center gap-2">
           <h3 class="text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#FFE49B]">Pragmatic Play</h3>
         </div>
-        <router-link to="/casino?provider=PRAGMATICGS" class="text-xs font-bold text-[#FFC000] hover:underline flex items-center gap-1">
-          <span>Ver Provedor</span> <span>→</span>
-        </router-link>
       </div>
 
       <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3 md:gap-3.5">

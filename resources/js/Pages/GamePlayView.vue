@@ -89,7 +89,7 @@ function getProviderCode(slug) {
 async function loadRealGame() {
   if (!auth.isAuthenticated) {
     auth.openAuthModal('register');
-    router.replace('/casino');
+    router.replace('/');
     return;
   }
 
@@ -135,7 +135,7 @@ async function exitGame() {
       await document.exitFullscreen();
     } catch (e) {}
   }
-  router.push('/casino');
+  router.push('/');
 }
 
 onMounted(async () => {

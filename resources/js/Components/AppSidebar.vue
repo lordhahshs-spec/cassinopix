@@ -38,10 +38,10 @@
           </router-link>
 
           <router-link
-            to="/casino"
+            to="/"
             @click="$emit('close')"
             class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-sm transition"
-            :class="$route.path === '/casino' ? 'bg-[#FFC000] text-black font-bold' : 'text-gray-300 hover:text-white hover:bg-[#1a1c22]'"
+            :class="$route.path === '/' ? 'bg-[#FFC000] text-black font-bold' : 'text-gray-300 hover:text-white hover:bg-[#1a1c22]'"
           >
             <span>Todos os Jogos</span>
           </router-link>
@@ -79,7 +79,7 @@
           <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider px-3 mb-2">Provedores</p>
 
           <router-link
-            to="/casino?provider=PGSOFT"
+            to="/"
             @click="$emit('close')"
             class="flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-[#1a1c22] transition"
           >
@@ -88,7 +88,7 @@
           </router-link>
 
           <router-link
-            to="/casino?provider=PRAGMATICGS"
+            to="/"
             @click="$emit('close')"
             class="flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-[#1a1c22] transition"
           >

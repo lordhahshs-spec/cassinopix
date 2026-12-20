@@ -11,7 +11,6 @@
         </router-link>
 
         <nav class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[11px] sm:text-xs font-semibold">
-          <router-link to="/casino" class="hover:text-[#FFC000] transition">Cassino</router-link>
           <router-link to="/promotions" class="hover:text-[#FFC000] transition">Promoções</router-link>
           <router-link to="/vip" class="hover:text-[#FFC000] transition">VIP</router-link>
           <router-link to="/affiliates" class="hover:text-[#FFC000] transition">Afiliados</router-link>
