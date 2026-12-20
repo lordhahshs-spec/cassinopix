@@ -1,6 +1,6 @@
 <template>
-  <header class="sticky top-0 z-40 bg-[#141414]/95 backdrop-blur-md border-b border-[#22242a] px-3 sm:px-6 py-2.5 sm:py-3 transition-all">
-    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2 sm:gap-4">
+  <header class="sticky top-0 z-40 bg-[#141414]/95 backdrop-blur-md border-b border-[#22242a] py-2.5 sm:py-3 transition-all">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center justify-between gap-2 sm:gap-4">
       <!-- Left side: Logo -->
       <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
         <router-link to="/" class="flex items-center gap-2 group">

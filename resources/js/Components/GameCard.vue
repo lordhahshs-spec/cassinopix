@@ -8,6 +8,8 @@
       <img
         :src="coverUrl"
         :alt="game.game_name"
+        loading="lazy"
+        decoding="async"
         class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
         @error="onImgError"
       />

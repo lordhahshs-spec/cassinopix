@@ -4,7 +4,7 @@
     <AdminLayout v-if="isAdminRoute" />
 
     <!-- Default Game Casino Layout -->
-    <div v-else class="min-h-screen bg-[#141414] text-[#d1d5db] flex flex-col font-sans selection:bg-[#FFC000] selection:text-black">
+    <div v-else class="min-h-screen bg-[#141414] text-[#d1d5db] flex flex-col font-sans selection:bg-[#FFC000] selection:text-black overflow-x-clip">
       <!-- Top Navigation -->
       <AppHeader />
 

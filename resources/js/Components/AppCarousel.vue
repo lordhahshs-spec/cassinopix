@@ -7,6 +7,8 @@
         <img
           src="/assets/images/slide/banner-fortune-tiger.png"
           alt="Fortune Tiger"
+          fetchpriority="high"
+          decoding="async"
           class="h-full w-auto max-w-none object-contain object-right sm:translate-x-6 select-none pointer-events-none"
           draggable="false"
           @error="handleImageError"
