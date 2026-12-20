@@ -7,39 +7,28 @@
       xmlns="http://www.w3.org/2000/svg"
     >
       <defs>
-        <linearGradient id="dbFlowH" x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stop-color="#FFC000" stop-opacity="0" />
-          <stop offset="0.18" stop-color="#FFC000" stop-opacity="0.55" />
-          <stop offset="0.5" stop-color="#FFE49B" stop-opacity="1" />
-          <stop offset="0.82" stop-color="#FFC000" stop-opacity="0.55" />
-          <stop offset="1" stop-color="#FFC000" stop-opacity="0" />
+        <!-- Metallic gold fills for the solid ribbons -->
+        <linearGradient id="dbGoldFill" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#FFE485" />
+          <stop offset="35%" stop-color="#FFC000" />
+          <stop offset="70%" stop-color="#F2A600" />
+          <stop offset="100%" stop-color="#A97400" />
         </linearGradient>
-        <linearGradient id="dbFlowV" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#FFC000" stop-opacity="0" />
-          <stop offset="0.2" stop-color="#FFC000" stop-opacity="0.55" />
-          <stop offset="0.55" stop-color="#FFE49B" stop-opacity="1" />
-          <stop offset="0.85" stop-color="#FFC000" stop-opacity="0.5" />
-          <stop offset="1" stop-color="#FFC000" stop-opacity="0" />
+        <linearGradient id="dbGoldFill2" x1="1" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#FFD75E" />
+          <stop offset="45%" stop-color="#FFC000" />
+          <stop offset="100%" stop-color="#8E6200" />
         </linearGradient>
-        <radialGradient id="dbBloom" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="#FFD75E" stop-opacity="0.30" />
-          <stop offset="45%" stop-color="#FFC000" stop-opacity="0.10" />
-          <stop offset="100%" stop-color="#FFC000" stop-opacity="0" />
-        </radialGradient>
-        <filter id="dbBlurBig" x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="18" />
-        </filter>
-        <filter id="dbBlurMed" x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="7" />
-        </filter>
-
-        <!-- Flowing ribbon paths -->
-        <path id="dbR1" d="M -80 110 C 240 30 420 300 760 258 C 1060 220 1180 30 1540 80" />
-        <path id="dbR2" d="M -80 770 C 250 700 360 860 760 820 C 1110 785 1190 610 1540 690" />
-        <path id="dbR3" d="M 1520 20 C 1230 170 1200 350 1330 520 C 1395 605 1465 660 1545 700" />
-        <path id="dbR4" d="M -60 330 C 130 330 230 440 150 560 C 120 605 70 625 20 640" />
-        <path id="dbR5" d="M -60 -20 C 190 60 280 170 430 250" />
-        <path id="dbR6" d="M 1540 300 C 1320 300 1230 380 1260 470" />
+        <linearGradient id="dbGoldFill3" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0%" stop-color="#FFCF4A" />
+          <stop offset="50%" stop-color="#FFC000" />
+          <stop offset="100%" stop-color="#9C6B00" />
+        </linearGradient>
+        <linearGradient id="dbGloss" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0%" stop-color="#FFF3C4" stop-opacity="0" />
+          <stop offset="45%" stop-color="#FFF6D8" stop-opacity="0.9" />
+          <stop offset="100%" stop-color="#FFF3C4" stop-opacity="0" />
+        </linearGradient>
 
         <symbol id="dbSpark" viewBox="-12 -12 24 24">
           <path
@@ -49,52 +38,82 @@
         </symbol>
       </defs>
 
-      <!-- Soft corner blooms -->
-      <ellipse cx="130" cy="60" rx="420" ry="300" fill="url(#dbBloom)" opacity="0.65" />
-      <ellipse cx="1330" cy="90" rx="460" ry="320" fill="url(#dbBloom)" opacity="0.55" />
-      <ellipse cx="720" cy="930" rx="680" ry="320" fill="url(#dbBloom)" opacity="0.4" />
+      <!-- Solid golden ribbons (thick start, tapered tip) -->
 
-      <!-- Flowing light ribbons: soft glow + gradient ribbon + bright core -->
-      <g fill="none" stroke-linecap="round">
-        <!-- R1 top sweep -->
-        <use href="#dbR1" stroke="#FFB300" stroke-width="48" opacity="0.10" filter="url(#dbBlurBig)" />
-        <use href="#dbR1" stroke="url(#dbFlowH)" stroke-width="14" opacity="0.5" />
-        <use href="#dbR1" stroke="#FFE9A8" stroke-width="3" opacity="0.85" />
+      <!-- Ribbon 1: top sweep, thick at left -->
+      <path
+        d="M -80 60 C 200 0 420 30 640 18 C 860 6 1010 -30 1200 30 C 900 26 760 70 560 80 C 380 89 200 90 -80 170 Z"
+        fill="url(#dbGoldFill)"
+        opacity="0.95"
+      />
+      <path
+        d="M -70 74 C 190 18 400 40 620 30 C 780 22 900 0 1040 14"
+        fill="none"
+        stroke="url(#dbGloss)"
+        stroke-width="3"
+        stroke-linecap="round"
+        opacity="0.75"
+      />
 
-        <!-- R2 bottom sweep -->
-        <use href="#dbR2" stroke="#FFB300" stroke-width="48" opacity="0.10" filter="url(#dbBlurBig)" />
-        <use href="#dbR2" stroke="url(#dbFlowH)" stroke-width="14" opacity="0.5" />
-        <use href="#dbR2" stroke="#FFE9A8" stroke-width="3" opacity="0.85" />
+      <!-- Ribbon 2: bottom-left sweep, thick at left -->
+      <path
+        d="M -80 820 C 180 760 340 800 540 812 C 740 824 880 770 1040 820 C 860 838 700 862 500 858 C 320 854 160 890 -80 970 Z"
+        fill="url(#dbGoldFill2)"
+        opacity="0.95"
+      />
+      <path
+        d="M -70 838 C 170 780 320 812 520 826 C 700 838 840 792 980 812"
+        fill="none"
+        stroke="url(#dbGloss)"
+        stroke-width="3"
+        stroke-linecap="round"
+        opacity="0.7"
+      />
 
-        <!-- R3 right side S curve -->
-        <use href="#dbR3" stroke="#FFB300" stroke-width="42" opacity="0.10" filter="url(#dbBlurBig)" />
-        <use href="#dbR3" stroke="url(#dbFlowV)" stroke-width="12" opacity="0.5" />
-        <use href="#dbR3" stroke="#FFE9A8" stroke-width="2.5" opacity="0.8" />
+      <!-- Ribbon 3: right side, thick at top, tapering down -->
+      <path
+        d="M 1520 20 C 1420 110 1360 230 1362 360 C 1364 460 1390 540 1440 600 C 1420 520 1404 440 1420 350 C 1436 250 1480 160 1560 90 Z"
+        fill="url(#dbGoldFill3)"
+        opacity="0.95"
+      />
+      <path
+        d="M 1528 46 C 1446 130 1396 240 1394 356 C 1392 430 1404 494 1428 548"
+        fill="none"
+        stroke="url(#dbGloss)"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        opacity="0.7"
+      />
 
-        <!-- R4 left lower arc -->
-        <use href="#dbR4" stroke="#FFB300" stroke-width="34" opacity="0.10" filter="url(#dbBlurMed)" />
-        <use href="#dbR4" stroke="url(#dbFlowV)" stroke-width="10" opacity="0.5" />
-        <use href="#dbR4" stroke="#FFE9A8" stroke-width="2.2" opacity="0.8" />
+      <!-- Ribbon 4: bottom-right, thick at corner, tapering up-left -->
+      <path
+        d="M 1520 900 C 1380 830 1280 780 1220 690 C 1170 615 1180 540 1260 480 C 1230 560 1250 620 1300 680 C 1350 740 1440 800 1560 840 Z"
+        fill="url(#dbGoldFill2)"
+        opacity="0.95"
+      />
+      <path
+        d="M 1508 872 C 1392 812 1300 762 1250 686 C 1218 638 1216 588 1240 542"
+        fill="none"
+        stroke="url(#dbGloss)"
+        stroke-width="2.5"
+        stroke-linecap="round"
+        opacity="0.7"
+      />
 
-        <!-- R5 top-left arc -->
-        <use href="#dbR5" stroke="#FFB300" stroke-width="30" opacity="0.10" filter="url(#dbBlurMed)" />
-        <use href="#dbR5" stroke="url(#dbFlowH)" stroke-width="10" opacity="0.45" />
-        <use href="#dbR5" stroke="#FFE9A8" stroke-width="2.2" opacity="0.78" />
+      <!-- Ribbon 5: small top-left arc, thick at corner, tapering inward -->
+      <path
+        d="M -80 -40 C 120 10 230 70 320 160 C 250 118 150 84 40 74 C -10 70 -50 76 -80 90 Z"
+        fill="url(#dbGoldFill)"
+        opacity="0.9"
+      />
 
-        <!-- R6 right upper arc -->
-        <use href="#dbR6" stroke="#FFB300" stroke-width="28" opacity="0.09" filter="url(#dbBlurMed)" />
-        <use href="#dbR6" stroke="url(#dbFlowH)" stroke-width="9" opacity="0.45" />
-        <use href="#dbR6" stroke="#FFE9A8" stroke-width="2" opacity="0.75" />
-      </g>
-
-      <!-- Elegant sparkles -->
+      <!-- Small light details only -->
       <g>
-        <use href="#dbSpark" x="300" y="120" width="18" height="18" opacity="0.8" />
-        <use href="#dbSpark" x="1080" y="150" width="16" height="16" opacity="0.75" />
-        <use href="#dbSpark" x="1320" y="470" width="12" height="12" opacity="0.65" />
-        <use href="#dbSpark" x="560" y="250" width="11" height="11" opacity="0.6" />
-        <use href="#dbSpark" x="230" y="600" width="13" height="13" opacity="0.65" />
-        <use href="#dbSpark" x="1010" y="700" width="16" height="16" opacity="0.7" />
+        <use href="#dbSpark" x="1180" y="60" width="16" height="16" opacity="0.75" />
+        <use href="#dbSpark" x="1050" y="790" width="14" height="14" opacity="0.65" />
+        <use href="#dbSpark" x="1390" y="580" width="12" height="12" opacity="0.6" />
+        <use href="#dbSpark" x="1280" y="500" width="12" height="12" opacity="0.6" />
+        <use href="#dbSpark" x="330" y="180" width="10" height="10" opacity="0.5" />
       </g>
     </svg>
   </div>
