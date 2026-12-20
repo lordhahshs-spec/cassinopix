@@ -4,72 +4,69 @@
     <AppCarousel />
 
     <!-- Busca + Categorias -->
-    <div class="space-y-3 sm:space-y-4">
+    <div class="space-y-2.5">
       <!-- Search Input -->
-      <div class="flex flex-col items-center gap-2">
-        <div class="relative w-full max-w-md">
-          <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
-          </svg>
-          <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="Buscar jogo (ex: Tiger, Mines)..."
-            class="w-full bg-[#121317] border border-[#2b2f3a] rounded-xl pl-9 pr-4 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC000] transition"
-          />
-        </div>
-        <span class="text-xs text-gray-400">Mostrando <strong class="text-white">{{ filteredGames.length }}</strong> jogos</span>
+      <div class="relative w-full">
+        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+        </svg>
+        <input
+          v-model="searchQuery"
+          type="text"
+          placeholder="Buscar jogo (ex: Tiger, Mines)..."
+          class="w-full bg-[#121317] border border-[#2b2f3a] rounded-xl pl-9 pr-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFC000] transition"
+        />
       </div>
 
       <!-- Categorias Circulares -->
-      <div class="flex items-start justify-center gap-5 sm:gap-8">
+      <div class="flex items-start justify-center gap-4 sm:gap-6">
       <button
         @click="selectedCategory = 'all'"
-        class="flex flex-col items-center gap-1.5 flex-shrink-0 group"
+        class="flex flex-col items-center gap-1 flex-shrink-0 group"
       >
         <span
-          class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center border transition transform active:scale-95"
+          class="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center border transition transform active:scale-95"
           :class="selectedCategory === 'all' ? 'bg-[#FFC000] text-black border-[#FFC000] shadow-lg shadow-yellow-500/25' : 'bg-[#1c1e24] text-gray-300 border-[#2b2f3a] hover:border-[#FFC000]/50 hover:text-white'"
         >
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
           </svg>
         </span>
-        <span class="text-[11px] sm:text-xs font-bold whitespace-nowrap transition" :class="selectedCategory === 'all' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
+        <span class="text-[10px] sm:text-[11px] font-bold whitespace-nowrap transition" :class="selectedCategory === 'all' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
           Todos
         </span>
       </button>
 
       <button
         @click="selectedCategory = 'pgsoft'"
-        class="flex flex-col items-center gap-1.5 flex-shrink-0 group"
+        class="flex flex-col items-center gap-1 flex-shrink-0 group"
       >
         <span
-          class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center border transition transform active:scale-95"
+          class="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center border transition transform active:scale-95"
           :class="selectedCategory === 'pgsoft' ? 'bg-[#FFC000] text-black border-[#FFC000] shadow-lg shadow-yellow-500/25' : 'bg-[#1c1e24] text-gray-300 border-[#2b2f3a] hover:border-[#FFC000]/50 hover:text-white'"
         >
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 6h10a5 5 0 015 5v2a4 4 0 01-7 3l-1-1H10l-1 1a4 4 0 01-7-3v-2a5 5 0 015-5zM8 12h4M10 10v4M15.5 11h.01M17.5 13h.01" />
           </svg>
         </span>
-        <span class="text-[11px] sm:text-xs font-bold whitespace-nowrap transition" :class="selectedCategory === 'pgsoft' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
+        <span class="text-[10px] sm:text-[11px] font-bold whitespace-nowrap transition" :class="selectedCategory === 'pgsoft' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
           PG Soft
         </span>
       </button>
 
       <button
         @click="selectedCategory = 'pragmatic'"
-        class="flex flex-col items-center gap-1.5 flex-shrink-0 group"
+        class="flex flex-col items-center gap-1 flex-shrink-0 group"
       >
         <span
-          class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center border transition transform active:scale-95"
+          class="w-11 h-11 sm:w-12 sm:h-12 rounded-full flex items-center justify-center border transition transform active:scale-95"
           :class="selectedCategory === 'pragmatic' ? 'bg-[#FFC000] text-black border-[#FFC000] shadow-lg shadow-yellow-500/25' : 'bg-[#1c1e24] text-gray-300 border-[#2b2f3a] hover:border-[#FFC000]/50 hover:text-white'"
         >
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 2L4 14h7l-1 8 9-12h-7z" />
           </svg>
         </span>
-        <span class="text-[11px] sm:text-xs font-bold whitespace-nowrap transition" :class="selectedCategory === 'pragmatic' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
+        <span class="text-[10px] sm:text-[11px] font-bold whitespace-nowrap transition" :class="selectedCategory === 'pragmatic' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
           Pragmatic
         </span>
       </button>
