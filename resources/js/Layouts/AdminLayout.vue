@@ -203,10 +203,14 @@ const isRetentionRoute = computed(() => route.path.startsWith('/dash/retention')
 
 const retentionMenuItems = [
   { to: '/dash/retention', label: 'Visão geral', icon: '📊' },
+  { to: '/dash/retention/spins', label: 'Histórico de giros', icon: '🧾' },
+  { to: '/dash/retention/physical-prizes', label: 'Prêmios físicos', icon: '📦' },
+  { to: '/dash/retention/bonus-ledger', label: 'Histórico de bônus', icon: '📒' },
+  { to: '/dash/retention/daily-bonus-claims', label: 'Bônus diários', icon: '📅' },
   { to: '/dash/retention/roulette', label: 'Configurações da roleta', icon: '🎡' },
   { to: '/dash/retention/prizes', label: 'Gerenciamento de prêmios', icon: '🎰' },
-  { to: '/dash/retention/daily-bonus', label: 'Bônus diário', icon: '📅' },
-  { to: '/dash/retention/promotion', label: 'Configurações promocionais', icon: '🎁' },
+  { to: '/dash/retention/daily-bonus', label: 'Config. bônus diário', icon: '⚙️' },
+  { to: '/dash/retention/promotion', label: 'Config. promocional', icon: '🎁' },
 ];
 
 function verify2FACode() {

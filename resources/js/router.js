@@ -11,6 +11,10 @@ import AdminRetentionRouletteView from './Pages/AdminRetentionRouletteView.vue';
 import AdminRetentionPrizesView from './Pages/AdminRetentionPrizesView.vue';
 import AdminRetentionDailyBonusView from './Pages/AdminRetentionDailyBonusView.vue';
 import AdminRetentionPromoView from './Pages/AdminRetentionPromoView.vue';
+import AdminRetentionSpinsView from './Pages/AdminRetentionSpinsView.vue';
+import AdminRetentionPhysicalPrizesView from './Pages/AdminRetentionPhysicalPrizesView.vue';
+import AdminRetentionBonusLedgerView from './Pages/AdminRetentionBonusLedgerView.vue';
+import AdminRetentionDailyBonusClaimsView from './Pages/AdminRetentionDailyBonusClaimsView.vue';
 import CallbacksView from './Pages/CallbacksView.vue';
 import AffiliateDashboardView from './Pages/AffiliateDashboardView.vue';
 
@@ -34,6 +38,12 @@ const routes = [
   { path: '/dash/retention/prizes', name: 'admin-retention-prizes', component: AdminRetentionPrizesView, meta: { requiresAdmin: true } },
   { path: '/dash/retention/daily-bonus', name: 'admin-retention-daily-bonus', component: AdminRetentionDailyBonusView, meta: { requiresAdmin: true } },
   { path: '/dash/retention/promotion', name: 'admin-retention-promotion', component: AdminRetentionPromoView, meta: { requiresAdmin: true } },
+
+  // Admin / Retenção — Histórico e premiações
+  { path: '/dash/retention/spins', name: 'admin-retention-spins', component: AdminRetentionSpinsView, meta: { requiresAdmin: true } },
+  { path: '/dash/retention/physical-prizes', name: 'admin-retention-physical-prizes', component: AdminRetentionPhysicalPrizesView, meta: { requiresAdmin: true } },
+  { path: '/dash/retention/bonus-ledger', name: 'admin-retention-bonus-ledger', component: AdminRetentionBonusLedgerView, meta: { requiresAdmin: true } },
+  { path: '/dash/retention/daily-bonus-claims', name: 'admin-retention-daily-bonus-claims', component: AdminRetentionDailyBonusClaimsView, meta: { requiresAdmin: true } },
 
   // Compatibility redirect for /callbacks -> /dash/callbacks
   { path: '/callbacks', redirect: '/dash/callbacks' },

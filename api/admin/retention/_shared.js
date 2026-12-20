@@ -146,3 +146,123 @@ export function readBody(req) {
     return {};
   }
 }
+
+// ---------------------------------------------------------------------------
+// Helpers de HISTÓRICO (paginação, período, busca e perfis)
+// Tudo somente leitura — nenhum helper grava dados.
+// ---------------------------------------------------------------------------
+
+export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function isUuid(value) {
+  return UUID_RE.test(String(value || ''));
+}
+
+/** Paginação segura: page >= 1, pageSize entre 1 e 100. */
+export function parsePagination(query, defaults = {}) {
+  const rawPage = toFiniteNumber(query?.page);
+  const rawSize = toFiniteNumber(query?.pageSize);
+  const defaultSize = defaults.pageSize || 20;
+
+  let page = Number.isInteger(rawPage) && rawPage >= 1 ? rawPage : 1;
+  let pageSize = Number.isInteger(rawSize) ? rawSize : defaultSize;
+  pageSize = Math.min(100, Math.max(1, pageSize));
+
+  return {
+    page,
+    pageSize,
+    from: (page - 1) * pageSize,
+    to: page * pageSize - 1,
+  };
+}
+
+/**
+ * Converte uma data de filtro em ISO.
+ * - boundary 'start': 'YYYY-MM-DD' => 00:00:00.000 (início do dia, UTC)
+ * - boundary 'end':   'YYYY-MM-DD' => 23:59:59.999 (fim do dia, UTC)
+ * Retorna null quando vazio e lança quando inválida.
+ */
+export function parseDateBoundary(value, boundary = 'start') {
+  if (value === null || value === undefined || value === '') return null;
+  const raw = String(value).trim();
+  if (!raw) return null;
+
+  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(raw);
+  const candidate = dateOnly
+    ? `${raw}T${boundary === 'end' ? '23:59:59.999' : '00:00:00.000'}Z`
+    : raw;
+
+  const d = new Date(candidate);
+  if (Number.isNaN(d.getTime())) {
+    throw new Error('INVALID_DATE');
+  }
+  return d.toISOString();
+}
+
+/** Remove caracteres que quebram a gramática de filtros do PostgREST. */
+export function sanitizeSearch(raw) {
+  return String(raw || '')
+    .trim()
+    .slice(0, 80)
+    .replace(/[^\p{L}\p{N}\s@._-]/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * Busca IDs de perfis por nome ou e-mail.
+ * Retorna { ids: null } quando não há busca (sem filtro) e { ids: [] } quando
+ * nenhum perfil corresponde (resultado vazio, nunca "sem filtro").
+ */
+export async function findProfileIdsBySearch(rawQuery, limit = 200) {
+  const q = sanitizeSearch(rawQuery);
+  if (!q) return { ids: null, truncated: false };
+
+  const { data, error } = await supabaseAdmin
+    .from('profiles')
+    .select('id')
+    .or(`name.ilike.%${q}%,email.ilike.%${q}%`)
+    .limit(limit);
+
+  if (error) {
+    console.error('[admin-retention] erro na busca de perfis:', error.message);
+    throw new Error('PROFILE_SEARCH_FAILED');
+  }
+
+  const rows = data || [];
+  return { ids: rows.map((r) => String(r.id)), truncated: rows.length >= limit };
+}
+
+/** Carrega { id, name, email } de perfis em lotes (para exibição nas tabelas). */
+export async function loadProfilesByIds(ids) {
+  const unique = [...new Set((ids || []).filter(Boolean).map(String))];
+  const map = new Map();
+  if (unique.length === 0) return map;
+
+  const CHUNK = 100;
+  for (let i = 0; i < unique.length; i += CHUNK) {
+    const chunk = unique.slice(i, i + CHUNK);
+    const { data, error } = await supabaseAdmin
+      .from('profiles')
+      .select('id, name, email')
+      .in('id', chunk);
+    if (error) {
+      console.error('[admin-retention] erro ao carregar perfis:', error.message);
+      throw new Error('PROFILES_UNAVAILABLE');
+    }
+    for (const row of data || []) {
+      map.set(String(row.id), { name: row.name || null, email: row.email || null });
+    }
+  }
+  return map;
+}
+
+export function paginationMeta(total, page, pageSize) {
+  const safeTotal = Number.isFinite(total) ? total : 0;
+  return {
+    total: safeTotal,
+    page,
+    page_size: pageSize,
+    total_pages: safeTotal > 0 ? Math.ceil(safeTotal / pageSize) : 0,
+  };
+}

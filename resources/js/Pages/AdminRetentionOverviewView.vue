@@ -8,7 +8,7 @@
         <div>
           <h2 class="text-xl font-black text-white">Retenção — Visão Geral</h2>
           <p class="text-xs text-gray-400 mt-1">
-            Resumo em tempo real da roleta, prêmios, bônus diário e promoções do PlayCassino.
+            Indicadores em tempo real da roleta, prêmios, bônus e premiações do PlayCassino.
           </p>
         </div>
       </div>
@@ -30,78 +30,125 @@
     </div>
 
     <template v-else-if="data">
-      <!-- Cards principais -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Indicadores principais -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5">
+          <p class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Total de giros realizados</p>
+          <p class="text-2xl font-black text-white mt-1">{{ data.stats.total_spins }}</p>
+          <p class="text-[11px] text-gray-400">Histórico completo da roleta</p>
+        </div>
+
+        <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5">
+          <p class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Giros nas últimas 24 horas</p>
+          <p class="text-2xl font-black text-[#FFC000] mt-1">{{ data.stats.spins_24h }}</p>
+          <p class="text-[11px] text-gray-400">Últimos 7 dias: <strong class="text-white">{{ data.stats.spins_7d }}</strong></p>
+        </div>
+
+        <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5">
+          <p class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Total de bônus concedidos</p>
+          <p class="text-2xl font-black text-[#FFC000] mt-1">R$ {{ money(data.stats.total_bonus_granted) }}</p>
+          <p class="text-[11px] text-gray-400">
+            {{ data.stats.total_bonus_credits }} crédito(s) em <code>bonus_ledger</code>
+            <span v-if="data.stats.total_bonus_granted_truncated" class="text-amber-400"> • parcial</span>
+          </p>
+        </div>
+
+        <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5">
+          <p class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Prêmios físicos pendentes</p>
+          <p class="text-2xl font-black text-amber-400 mt-1">{{ data.stats.physical_pending }}</p>
+          <p class="text-[11px] text-gray-400">Aguardando entrega/validação</p>
+        </div>
+
+        <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5">
+          <p class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Prêmios físicos entregues</p>
+          <p class="text-2xl font-black text-emerald-400 mt-1">{{ data.stats.physical_delivered }}</p>
+          <p class="text-[11px] text-gray-400">Entregas registradas</p>
+        </div>
+
+        <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5">
+          <p class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Coletas de bônus diário</p>
+          <p class="text-2xl font-black text-white mt-1">{{ data.stats.daily_bonus_claims_total }}</p>
+          <p class="text-[11px] text-gray-400">Últimas 24h: <strong class="text-white">{{ data.stats.daily_bonus_claims_24h }}</strong></p>
+        </div>
+      </div>
+
+      <!-- Configuração atual -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
         <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5 space-y-1.5">
           <p class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Roleta</p>
-          <p class="text-2xl font-black" :class="data.settings.roulette_enabled ? 'text-emerald-400' : 'text-rose-400'">
+          <p class="text-xl font-black" :class="data.settings.roulette_enabled ? 'text-emerald-400' : 'text-rose-400'">
             {{ data.settings.roulette_enabled ? 'Ativa' : 'Desativada' }}
           </p>
           <p class="text-[11px] text-gray-400">Depósito mínimo: <strong class="text-[#FFC000]">R$ {{ money(data.settings.roulette_min_deposit) }}</strong></p>
-          <p class="text-[11px] text-gray-400">Intervalo entre giros: <strong class="text-white">{{ data.settings.roulette_interval_hours }}h</strong></p>
+          <p class="text-[11px] text-gray-400">Intervalo: <strong class="text-white">{{ data.settings.roulette_interval_hours }}h</strong></p>
         </div>
 
         <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5 space-y-1.5">
           <p class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Chance dobrada</p>
-          <p class="text-2xl font-black" :class="data.settings.roulette_boost_enabled ? 'text-[#FFC000]' : 'text-gray-400'">
+          <p class="text-xl font-black" :class="data.settings.roulette_boost_enabled ? 'text-[#FFC000]' : 'text-gray-400'">
             {{ data.settings.roulette_boost_enabled ? `${data.settings.roulette_boost_factor}x` : 'Desativada' }}
           </p>
           <p class="text-[11px] text-gray-400">Acima de <strong class="text-white">R$ {{ money(data.settings.roulette_boost_threshold) }}</strong></p>
         </div>
 
         <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5 space-y-1.5">
-          <p class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Prêmios</p>
-          <p class="text-2xl font-black text-white">{{ data.stats.prizes_active }} <span class="text-sm text-gray-500">/ {{ data.stats.prizes_total }}</span></p>
-          <p class="text-[11px] text-gray-400">Soma dos pesos ativos: <strong class="text-[#FFC000]">{{ data.stats.total_weight }}</strong></p>
-          <p class="text-[11px] text-gray-400">Físicos ativos: <strong class="text-white">{{ data.stats.prizes_physical_active }}</strong></p>
-        </div>
-
-        <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5 space-y-1.5">
           <p class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Bônus diário</p>
-          <p class="text-2xl font-black" :class="data.settings.daily_bonus_enabled ? 'text-emerald-400' : 'text-rose-400'">
+          <p class="text-xl font-black" :class="data.settings.daily_bonus_enabled ? 'text-emerald-400' : 'text-rose-400'">
             {{ data.settings.daily_bonus_enabled ? 'Ativo' : 'Desativado' }}
           </p>
-          <p class="text-[11px] text-gray-400">Coletas (24h): <strong class="text-white">{{ data.stats.daily_bonus_claims_24h }}</strong></p>
-          <p class="text-[11px] text-gray-400">Intervalo: <strong class="text-white">{{ data.settings.daily_bonus_interval_hours }}h</strong></p>
+          <p class="text-[11px] text-gray-400">Prêmios ativos: <strong class="text-white">{{ data.stats.prizes_active }} / {{ data.stats.prizes_total }}</strong></p>
+          <p class="text-[11px] text-gray-400">Soma dos pesos: <strong class="text-[#FFC000]">{{ data.stats.total_weight }}</strong></p>
         </div>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5">
-          <p class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Giros nas últimas 24h</p>
-          <p class="text-2xl font-black text-white mt-1">{{ data.stats.spins_24h }}</p>
-          <p class="text-[11px] text-gray-400">Últimos 7 dias: <strong class="text-white">{{ data.stats.spins_7d }}</strong></p>
-        </div>
-        <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5">
-          <p class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Bônus creditado (30 dias)</p>
-          <p class="text-2xl font-black text-[#FFC000] mt-1">R$ {{ money(data.stats.bonus_credited_30d) }}</p>
-          <p class="text-[11px] text-gray-400">Saldo promocional (nunca o saldo real)</p>
-        </div>
-        <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-5">
-          <p class="text-[10px] uppercase tracking-wider text-gray-400 font-bold">Prêmios físicos pendentes</p>
-          <p class="text-2xl font-black text-emerald-400 mt-1">{{ data.stats.physical_pending }}</p>
-          <p class="text-[11px] text-gray-400">Aguardando validação administrativa</p>
+      <!-- Histórico -->
+      <div class="space-y-3">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Histórico e premiações</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          <router-link to="/dash/retention/spins" class="bg-[#181a20] hover:bg-[#1f222b] border border-[#2b2f3a] rounded-2xl p-4 transition">
+            <p class="text-lg">🧾</p>
+            <p class="text-xs font-extrabold text-white mt-1">Histórico de giros</p>
+            <p class="text-[10px] text-gray-400 mt-0.5">Jogador, prêmio, valor e chance dobrada</p>
+          </router-link>
+          <router-link to="/dash/retention/physical-prizes" class="bg-[#181a20] hover:bg-[#1f222b] border border-[#2b2f3a] rounded-2xl p-4 transition">
+            <p class="text-lg">📦</p>
+            <p class="text-xs font-extrabold text-white mt-1">Prêmios físicos</p>
+            <p class="text-[10px] text-gray-400 mt-0.5">Pendentes, entregues e registro de entrega</p>
+          </router-link>
+          <router-link to="/dash/retention/bonus-ledger" class="bg-[#181a20] hover:bg-[#1f222b] border border-[#2b2f3a] rounded-2xl p-4 transition">
+            <p class="text-lg">📒</p>
+            <p class="text-xs font-extrabold text-white mt-1">Histórico de bônus</p>
+            <p class="text-[10px] text-gray-400 mt-0.5">Créditos promocionais (somente leitura)</p>
+          </router-link>
+          <router-link to="/dash/retention/daily-bonus-claims" class="bg-[#181a20] hover:bg-[#1f222b] border border-[#2b2f3a] rounded-2xl p-4 transition">
+            <p class="text-lg">📅</p>
+            <p class="text-xs font-extrabold text-white mt-1">Bônus diários</p>
+            <p class="text-[10px] text-gray-400 mt-0.5">Coletas por dia e valor recebido</p>
+          </router-link>
         </div>
       </div>
 
-      <!-- Atalhos -->
-      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <router-link to="/dash/retention/roulette" class="bg-[#181a20] hover:bg-[#1f222b] border border-[#2b2f3a] rounded-2xl p-4 transition">
-          <p class="text-lg">🎡</p>
-          <p class="text-xs font-extrabold text-white mt-1">Configurações da roleta</p>
-        </router-link>
-        <router-link to="/dash/retention/prizes" class="bg-[#181a20] hover:bg-[#1f222b] border border-[#2b2f3a] rounded-2xl p-4 transition">
-          <p class="text-lg">🎰</p>
-          <p class="text-xs font-extrabold text-white mt-1">Gerenciar prêmios</p>
-        </router-link>
-        <router-link to="/dash/retention/daily-bonus" class="bg-[#181a20] hover:bg-[#1f222b] border border-[#2b2f3a] rounded-2xl p-4 transition">
-          <p class="text-lg">📅</p>
-          <p class="text-xs font-extrabold text-white mt-1">Bônus diário</p>
-        </router-link>
-        <router-link to="/dash/retention/promotion" class="bg-[#181a20] hover:bg-[#1f222b] border border-[#2b2f3a] rounded-2xl p-4 transition">
-          <p class="text-lg">🎁</p>
-          <p class="text-xs font-extrabold text-white mt-1">Configurações promocionais</p>
-        </router-link>
+      <!-- Configurações -->
+      <div class="space-y-3">
+        <h3 class="text-xs font-extrabold uppercase tracking-wider text-gray-400">Configurações</h3>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+          <router-link to="/dash/retention/roulette" class="bg-[#181a20] hover:bg-[#1f222b] border border-[#2b2f3a] rounded-2xl p-4 transition">
+            <p class="text-lg">🎡</p>
+            <p class="text-xs font-extrabold text-white mt-1">Config. da roleta</p>
+          </router-link>
+          <router-link to="/dash/retention/prizes" class="bg-[#181a20] hover:bg-[#1f222b] border border-[#2b2f3a] rounded-2xl p-4 transition">
+            <p class="text-lg">🎰</p>
+            <p class="text-xs font-extrabold text-white mt-1">Gerenciar prêmios</p>
+          </router-link>
+          <router-link to="/dash/retention/daily-bonus" class="bg-[#181a20] hover:bg-[#1f222b] border border-[#2b2f3a] rounded-2xl p-4 transition">
+            <p class="text-lg">⚙️</p>
+            <p class="text-xs font-extrabold text-white mt-1">Config. bônus diário</p>
+          </router-link>
+          <router-link to="/dash/retention/promotion" class="bg-[#181a20] hover:bg-[#1f222b] border border-[#2b2f3a] rounded-2xl p-4 transition">
+            <p class="text-lg">🎁</p>
+            <p class="text-xs font-extrabold text-white mt-1">Config. promocional</p>
+          </router-link>
+        </div>
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
