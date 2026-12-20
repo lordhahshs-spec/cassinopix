@@ -81,17 +81,6 @@
         <!-- Register Form -->
         <form v-else @submit.prevent="handleRegister" class="space-y-4">
           <div>
-            <label class="block text-xs font-bold text-gray-300 mb-1.5">Nome Completo</label>
-            <input
-              v-model="registerForm.name"
-              type="text"
-              required
-              placeholder="Seu Nome"
-              class="w-full bg-[#121317] border border-[#2b2f3a] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFC000] transition"
-            />
-          </div>
-
-          <div>
             <label class="block text-xs font-bold text-gray-300 mb-1.5">E-mail</label>
             <input
               v-model="registerForm.email"
@@ -103,26 +92,16 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-gray-300 mb-1.5">CPF (para recebimento via PIX)</label>
-            <input
-              v-model="registerForm.cpf"
-              @input="formatCpfInput"
-              type="text"
-              maxlength="14"
-              required
-              placeholder="000.000.000-00"
-              class="w-full bg-[#121317] border border-[#2b2f3a] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFC000] transition"
-            />
-          </div>
-
-          <div>
             <label class="block text-xs font-bold text-gray-300 mb-1.5">WhatsApp / Celular</label>
             <input
               v-model="registerForm.phone"
               @input="formatPhoneInput"
-              type="text"
+              type="tel"
+              inputmode="numeric"
               maxlength="15"
               required
+              pattern="\(\d{2}\)\s?\d{4,5}-\d{4}"
+              title="Digite no formato (11) 99999-9999"
               placeholder="(11) 99999-9999"
               class="w-full bg-[#121317] border border-[#2b2f3a] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFC000] transition"
             />
@@ -134,6 +113,7 @@
               v-model="registerForm.password"
               type="password"
               required
+              minlength="6"
               placeholder="Mínimo 6 dígitos"
               class="w-full bg-[#121317] border border-[#2b2f3a] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFC000] transition"
             />
@@ -177,24 +157,10 @@ const loginForm = ref({
 });
 
 const registerForm = ref({
-  name: '',
   email: '',
-  cpf: '',
   phone: '',
   password: '',
 });
-
-function formatCpfInput(e) {
-  let v = e.target.value.replace(/\D/g, '').slice(0, 11);
-  if (v.length > 9) {
-    v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
-  } else if (v.length > 6) {
-    v = v.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
-  } else if (v.length > 3) {
-    v = v.replace(/(\d{3})(\d{1,3})/, '$1.$2');
-  }
-  registerForm.value.cpf = v;
-}
 
 function formatPhoneInput(e) {
   let v = e.target.value.replace(/\D/g, '').slice(0, 11);

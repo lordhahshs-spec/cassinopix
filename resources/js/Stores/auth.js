@@ -308,6 +308,7 @@ export const useAuthStore = defineStore('auth', {
       this.authError = null;
       try {
         const cleanEmail = (userData.email || '').trim().toLowerCase();
+        const displayName = (userData.name || '').trim() || cleanEmail.split('@')[0];
         let formattedCpf = (userData.cpf || '').replace(/\D/g, '');
         if (formattedCpf.length === 11) {
           formattedCpf = formattedCpf.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4');
@@ -320,7 +321,7 @@ export const useAuthStore = defineStore('auth', {
           password: userData.password,
           options: {
             data: {
-              name: userData.name,
+              name: displayName,
               cpf: formattedCpf,
               phone: userData.phone || '',
               balance: 0.00,
@@ -341,7 +342,7 @@ export const useAuthStore = defineStore('auth', {
           if (!existing) {
             await supabase.from('profiles').insert({
               id: data.user.id,
-              name: userData.name,
+              name: displayName,
               email: cleanEmail,
               cpf: formattedCpf,
               phone: userData.phone || '',
