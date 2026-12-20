@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import { supabaseAdmin, parseBody } from '../../_lib.js';
 import {
   setCors,
@@ -9,12 +8,14 @@ import {
 import { buildRouletteState } from './shared.js';
 
 // POST /api/retention/roulette/spin
-// Body opcional: { request_id } (ou header Idempotency-Key)
+// Body obrigatório: { request_id } (ou header Idempotency-Key)
 // Autenticação: EXCLUSIVAMENTE JWT do Supabase Auth (sem 'supreme-token').
 // O backend (RPC spin_roulette) é a ÚNICA autoridade do resultado: o cliente
 // não envia prêmio, valor, saldo nem user_id. Idempotência por request_id.
 const REQUEST_ID_RE = /^[A-Za-z0-9_-]{8,100}$/;
 
+// Exige o request_id enviado pelo cliente — nunca é gerado no servidor,
+// para que uma nova tentativa reutilize exatamente o mesmo identificador.
 function resolveRequestId(req, body) {
   const raw = String(
     body?.request_id ||
@@ -23,8 +24,8 @@ function resolveRequestId(req, body) {
       ''
   ).trim();
 
-  if (raw) return REQUEST_ID_RE.test(raw) ? raw : null;
-  return crypto.randomUUID();
+  if (!raw) return null;
+  return REQUEST_ID_RE.test(raw) ? raw : null;
 }
 
 export default async function handler(req, res) {
@@ -53,7 +54,7 @@ export default async function handler(req, res) {
       return res.status(400).json({
         status: false,
         code: 'INVALID_REQUEST_ID',
-        error: 'Identificador de requisição inválido.',
+        error: 'Identificador de requisição (request_id) obrigatório e inválido.',
       });
     }
 

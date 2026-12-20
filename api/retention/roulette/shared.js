@@ -147,15 +147,17 @@ async function loadProfileBonusBalance(profileId) {
 
 /**
  * Verifica o desbloqueio diretamente em public.deposits (fonte de verdade):
- * exige depósito com status confirmado e valor >= mínimo configurado.
+ * exige depósito com status confirmado (filtrado no banco) e valor >= mínimo.
+ * Sem limite arbitrário na consulta: apenas existe/não existe (limit 1 após filtro).
  */
 async function hasEligibleConfirmedDeposit(profileId, minDeposit) {
   const { data, error } = await supabaseAdmin
     .from('deposits')
-    .select('id, status, amount')
+    .select('id')
     .eq('user_id', profileId)
+    .in('status', CONFIRMED_DEPOSIT_STATUSES)
     .gte('amount', minDeposit)
-    .limit(50);
+    .limit(1);
 
   if (error) {
     console.error('[roulette] falha ao consultar deposits:', error.message);
@@ -166,10 +168,7 @@ async function hasEligibleConfirmedDeposit(profileId, minDeposit) {
     );
   }
 
-  return (data || []).some((d) => {
-    const st = String(d.status || '').toLowerCase();
-    return CONFIRMED_DEPOSIT_STATUSES.includes(st) && toNumber(d.amount, 0) >= minDeposit;
-  });
+  return (data || []).length > 0;
 }
 
 /**
