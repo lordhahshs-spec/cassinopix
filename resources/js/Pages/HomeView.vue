@@ -98,7 +98,7 @@
     <section v-if="selectedCategory === 'all' || selectedCategory === 'featured'">
       <div class="flex items-center justify-between mb-2 sm:mb-3">
         <div class="flex items-center gap-2">
-          <h3 class="text-base sm:text-lg font-extrabold text-white">Jogos em Alta & Mais Jogados</h3>
+          <h3 class="text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#FFE49B]">Jogos em Alta & Mais Jogados</h3>
         </div>
         <router-link to="/casino" class="text-xs font-bold text-[#FFC000] hover:underline flex items-center gap-1">
           <span>Ver Todos</span> <span>→</span>
@@ -118,7 +118,7 @@
     <section v-if="selectedCategory === 'all' || selectedCategory === 'pgsoft'">
       <div class="flex items-center justify-between mb-2 sm:mb-3">
         <div class="flex items-center gap-2">
-          <h3 class="text-base sm:text-lg font-extrabold text-white">Slots PG Soft (Série Fortune)</h3>
+          <h3 class="text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#FFE49B]">Slots PG Soft (Série Fortune)</h3>
         </div>
         <router-link to="/casino?provider=PGSOFT" class="text-xs font-bold text-[#FFC000] hover:underline flex items-center gap-1">
           <span>Ver Provedor</span> <span>→</span>
@@ -138,7 +138,7 @@
     <section v-if="selectedCategory === 'all' || selectedCategory === 'pragmatic'">
       <div class="flex items-center justify-between mb-2 sm:mb-3">
         <div class="flex items-center gap-2">
-          <h3 class="text-base sm:text-lg font-extrabold text-white">Pragmatic Play</h3>
+          <h3 class="text-base sm:text-lg font-extrabold uppercase tracking-wide text-[#FFE49B]">Pragmatic Play</h3>
         </div>
         <router-link to="/casino?provider=PRAGMATICGS" class="text-xs font-bold text-[#FFC000] hover:underline flex items-center gap-1">
           <span>Ver Provedor</span> <span>→</span>

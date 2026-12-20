@@ -1,65 +1,28 @@
 <template>
   <footer class="bg-[#0e0f12] border-t border-[#1d1f27] mt-8 sm:mt-10 text-gray-400 text-xs">
-    <div class="max-w-7xl mx-auto px-4 py-12 space-y-8">
-      <!-- Top: Brand & summary -->
-      <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-[#1d1f27]">
-        <div class="flex items-center gap-3">
-          <img src="/assets/images/logo.png" alt="PlayCassino" class="h-10 w-auto object-contain" />
-          <div>
-            <h3 class="text-white font-extrabold text-base tracking-wider">Play<span class="text-[#FFC000]">Cassino</span></h3>
-            <p class="text-xs text-gray-500">O melhor cassino e casa de apostas online com saques via PIX.</p>
-          </div>
-        </div>
+    <div class="max-w-7xl mx-auto px-4 py-6 sm:py-8 space-y-5">
+      <!-- Top: Brand & essential links -->
+      <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
+        <router-link to="/" class="flex items-center gap-2.5 group">
+          <img src="/assets/images/logo.png" alt="PlayCassino" class="h-8 w-auto object-contain" />
+          <span class="text-white font-extrabold text-sm tracking-wider">
+            Play<span class="text-[#FFC000]">Cassino</span>
+          </span>
+        </router-link>
 
+        <nav class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[11px] sm:text-xs font-semibold">
+          <router-link to="/casino" class="hover:text-[#FFC000] transition">Cassino</router-link>
+          <router-link to="/promotions" class="hover:text-[#FFC000] transition">Promoções</router-link>
+          <router-link to="/vip" class="hover:text-[#FFC000] transition">VIP</router-link>
+          <router-link to="/affiliates" class="hover:text-[#FFC000] transition">Afiliados</router-link>
+          <a href="#" class="hover:text-[#FFC000] transition">Termos</a>
+          <a href="#" class="hover:text-[#FFC000] transition">Jogo Responsável</a>
+        </nav>
       </div>
 
-      <!-- Links Grid -->
-      <div class="grid grid-cols-2 md:grid-cols-4 gap-8">
-        <div>
-          <h4 class="font-bold text-white text-sm mb-3">Jogos Populares</h4>
-          <ul class="space-y-2">
-            <li><router-link to="/casino?provider=PGSOFT" class="hover:text-[#FFC000]">Fortune Tiger</router-link></li>
-            <li><router-link to="/casino?provider=PGSOFT" class="hover:text-[#FFC000]">Fortune Ox</router-link></li>
-            <li><router-link to="/casino?provider=PRAGMATICGS" class="hover:text-[#FFC000]">Gates of Olympus</router-link></li>
-            <li><router-link to="/casino?provider=PRAGMATICGS" class="hover:text-[#FFC000]">Sweet Bonanza</router-link></li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 class="font-bold text-white text-sm mb-3">Plataforma</h4>
-          <ul class="space-y-2">
-            <li><router-link to="/promotions" class="hover:text-[#FFC000]">Bônus & Promoções</router-link></li>
-            <li><router-link to="/vip" class="hover:text-[#FFC000]">Clube VIP</router-link></li>
-            <li><router-link to="/affiliates" class="hover:text-[#FFC000]">Programa de Afiliados</router-link></li>
-            <li><a href="#" class="hover:text-[#FFC000]">Termos e Condições</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 class="font-bold text-white text-sm mb-3">Segurança & Suporte</h4>
-          <ul class="space-y-2">
-            <li><span class="text-gray-300">suporte@playcassino.online</span></li>
-            <li><a href="#" class="hover:text-[#FFC000]">Jogo Responsável</a></li>
-            <li><a href="#" class="hover:text-[#FFC000]">Política de Privacidade</a></li>
-            <li><a href="#" class="hover:text-[#FFC000]">Autoexclusão</a></li>
-          </ul>
-        </div>
-
-        <div>
-          <h4 class="font-bold text-white text-sm mb-3">Métodos de Pagamento</h4>
-          <div class="bg-[#15171e] p-3 rounded-xl border border-[#232733] space-y-2">
-            <div class="flex items-center gap-2">
-              <span class="text-emerald-400 font-black">PIX</span>
-              <span class="text-[11px] text-gray-300">Depósito & Saque Imediato</span>
-            </div>
-            <p class="text-[11px] text-gray-500">Transações 100% seguras com compensação bancária em segundos.</p>
-          </div>
-        </div>
-      </div>
-
-      <!-- Legal disclaimer -->
-      <div class="pt-6 border-t border-[#1d1f27] text-center text-gray-500 text-[11px] space-y-2">
-        <p>Apostas esportivas e jogos de cassino online são estritamente proibidos para menores de 18 anos. Jogue com responsabilidade.</p>
+      <!-- Legal disclaimer (discreto) -->
+      <div class="pt-4 border-t border-[#1d1f27] text-center text-gray-500 text-[11px] space-y-1">
+        <p>Proibido para menores de 18 anos. Jogue com responsabilidade.</p>
         <p>© 2025 PlayCassino Entertainment. Todos os direitos reservados.</p>
       </div>
     </div>
