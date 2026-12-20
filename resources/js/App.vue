@@ -147,6 +147,7 @@
       <AuthModal />
       <DepositModal />
       <DailyBonusModal />
+      <PromoPopup />
 
       <!-- Footer -->
       <AppFooter />
@@ -163,13 +164,16 @@ import DecorativeBackground from './Components/DecorativeBackground.vue';
 import AuthModal from './Components/AuthModal.vue';
 import DepositModal from './Components/DepositModal.vue';
 import DailyBonusModal from './Components/DailyBonusModal.vue';
+import PromoPopup from './Components/PromoPopup.vue';
 import AdminLayout from './Layouts/AdminLayout.vue';
 import { useAuthStore } from './Stores/auth';
 import { useDailyBonusStore } from './Stores/dailyBonus';
+import { usePromoStore } from './Stores/promo';
 
 const route = useRoute();
 const auth = useAuthStore();
 const dailyBonus = useDailyBonusStore();
+const promo = usePromoStore();
 
 const isAdminRoute = computed(() => {
   return route.path.startsWith('/dash');
@@ -201,6 +205,21 @@ watch(
     if (!adminRoute && !gameRoute) {
       await dailyBonus.init();
     }
+  },
+  { immediate: true }
+);
+
+// Popup promocional (primeiro depósito): só na área padrão do cassino, com
+// sessão JWT do Supabase (nunca 'supreme-token'). A elegibilidade é decidida
+// no backend (usuário sem depósito confirmado).
+watch(
+  () => [auth.session?.access_token || '', auth.user?.id || '', isAdminRoute.value, isGameRoute.value],
+  async ([token, uid, adminRoute, gameRoute]) => {
+    if (!token || token === 'supreme-token' || adminRoute || gameRoute) {
+      promo.reset();
+      return;
+    }
+    await promo.init(uid);
   },
   { immediate: true }
 );
