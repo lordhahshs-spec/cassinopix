@@ -3,6 +3,9 @@
     <!-- Render Admin Layout for all /dash routes -->
     <AdminLayout v-if="isAdminRoute" />
 
+    <!-- Game Play: renderizado isolado (sem header, navegação, rodapé e modais por cima do jogo) -->
+    <router-view v-else-if="isGameRoute" :key="$route.fullPath" />
+
     <!-- Default Game Casino Layout -->
     <div v-else class="relative min-h-screen casino-bg text-[#d1d5db] flex flex-col font-sans selection:bg-[#FFC000] selection:text-black overflow-x-clip">
       <!-- Camada gráfica decorativa (fundo) -->
@@ -166,6 +169,10 @@ const auth = useAuthStore();
 
 const isAdminRoute = computed(() => {
   return route.path.startsWith('/dash');
+});
+
+const isGameRoute = computed(() => {
+  return route.path.startsWith('/games/play');
 });
 
 function onProfileClick() {

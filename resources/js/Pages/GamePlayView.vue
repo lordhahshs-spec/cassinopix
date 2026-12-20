@@ -1,6 +1,6 @@
 <template>
   <!-- Pure Fullscreen Game Container - 100% Viewport, Zero Platform Clutter -->
-  <div class="fixed inset-0 w-screen h-screen z-[9999] bg-black overflow-hidden flex items-center justify-center">
+  <div class="fixed inset-0 w-screen h-screen h-[100dvh] z-[9999] bg-black overflow-hidden flex items-center justify-center">
     
     <!-- Floating Minimal Back Bubble (Discreto, no topo esquerdo, para permitir sair do jogo sem atrapalhar a interface) -->
     <button
@@ -20,7 +20,7 @@
         class="w-full h-full border-0 absolute inset-0 z-20 bg-black"
         allowfullscreen="true"
         allow="autoplay; fullscreen; screen-wake-lock; clipboard-write; orientation-lock"
-        style="width: 100vw; height: 100vh; max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: auto; touch-action: auto;"
+        style="width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: contain; pointer-events: auto; touch-action: auto;"
         tabindex="0"
         @load="onIframeLoaded"
       ></iframe>
@@ -69,6 +69,7 @@ const gameLaunchUrl = ref('');
 const loadingGame = ref(false);
 const errorMessage = ref('');
 const gameIframeRef = ref(null);
+let enteredFullscreen = false;
 
 function onIframeLoaded() {
   if (gameIframeRef.value) {
@@ -129,19 +130,22 @@ async function loadRealGame() {
 }
 
 async function exitGame() {
-  await auth.fetchProfile();
-  if (document.fullscreenElement) {
-    try {
+  // Não bloqueia a saída do jogo aguardando a atualização do perfil
+  auth.fetchProfile().catch(() => {});
+  try {
+    if (document.fullscreenElement) {
       await document.exitFullscreen();
-    } catch (e) {}
-  }
+    }
+  } catch (e) {}
   router.push('/');
 }
 
 onMounted(async () => {
   try {
     if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-      document.documentElement.requestFullscreen().catch(() => {});
+      document.documentElement.requestFullscreen()
+        .then(() => { enteredFullscreen = true; })
+        .catch(() => {});
     }
   } catch (e) {}
 
@@ -152,6 +156,11 @@ onMounted(async () => {
 });
 
 onUnmounted(() => {
-  auth.fetchProfile();
+  auth.fetchProfile().catch(() => {});
+  // Restaura o estado normal caso o jogo seja fechado ainda em fullscreen (ex: botão voltar do navegador)
+  if (enteredFullscreen && document.fullscreenElement) {
+    document.exitFullscreen().catch(() => {});
+  }
+  enteredFullscreen = false;
 });
 </script>
