@@ -21,7 +21,12 @@ export default async function handler(req, res) {
 
   try {
     if (!GLADEPAY_CONFIG.secret) {
-      return res.status(500).json({ status: false, error: 'GLADEPAY_SECRET não configurado no servidor.' });
+      console.error('[GladePay] GLADEPAY_SECRET ausente no ambiente do servidor (configure nas variáveis de ambiente da Vercel e em .env/.env.local no preview).');
+      return res.status(500).json({
+        status: false,
+        code: 'GLADEPAY_NOT_CONFIGURED',
+        error: 'PIX indisponível: GLADEPAY_SECRET não está configurado no servidor.',
+      });
     }
 
     // 1. Autenticar o usuário (JWT do Supabase Auth ou sessão do admin supremo)
@@ -106,9 +111,11 @@ export default async function handler(req, res) {
     if (!gpRes.ok || !hasQr) {
       console.error('[GladePay create error]:', gpRes.status, gpData);
       await supabaseAdmin.from('deposits').update({ status: 'failed' }).eq('id', depositRow.id);
+      const gpMsg = gpData?.message || gpData?.error || '';
       return res.status(502).json({
         status: false,
-        error: gpData?.message || gpData?.error || 'A GladePay não retornou a cobrança Pix.',
+        code: 'GLADEPAY_CREATE_FAILED',
+        error: `A GladePay não retornou a cobrança Pix (HTTP ${gpRes.status})${gpMsg ? ': ' + gpMsg : '.'}`,
       });
     }
 

@@ -102,6 +102,9 @@ function previewSpaPlugin() {
     return {
         name: 'preview-spa-plugin',
         configureServer(server) {
+            if (!process.env.GLADEPAY_SECRET) {
+                console.warn('[GladePay] GLADEPAY_SECRET não encontrado (nem em .env/.env.local nem no ambiente). A geração de PIX responderá 500 até configurar.');
+            }
             server.middlewares.use(async (req, res, next) => {
                 const rawUrl = req.url || '';
                 const [url, queryStr] = rawUrl.split('?');
