@@ -1,5 +1,8 @@
 import crypto from 'node:crypto';
-import { supabaseAdmin, GLADEPAY_CONFIG, getRawBody } from '../_lib.js';
+import { supabaseAdmin, GLADEPAY_CONFIG, readRawBody } from '../_lib.js';
+
+// Desativa o parser automático de corpo (quando suportado pelo runtime) para preservar o corpo bruto
+export const config = { api: { bodyParser: false } };
 
 const MAX_SIGNATURE_AGE_SECONDS = 300;
 
@@ -50,8 +53,6 @@ function verifySignature(rawBody, header, secret) {
   return matched ? { ok: true } : { ok: false, reason: 'invalid_signature' };
 }
 
-const PAID_STATUSES = ['settled', 'paid', 'completed', 'credited'];
-
 export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ status: false, error: 'Method not allowed' });
@@ -62,7 +63,7 @@ export default async function handler(req, res) {
       return res.status(500).json({ status: false, error: 'Webhook secret não configurado.' });
     }
 
-    const rawBody = getRawBody(req);
+    const rawBody = await readRawBody(req);
     const signatureHeader = req.headers['x-gladepay-signature'];
     const verification = verifySignature(rawBody, signatureHeader, GLADEPAY_CONFIG.webhookSecret);
     if (!verification.ok) {
@@ -77,14 +78,13 @@ export default async function handler(req, res) {
       return res.status(400).json({ status: false, error: 'Payload inválido.' });
     }
 
-    const event = payload.event || null;
     const publicId = payload.id || null;
     const reference = payload.reference || null;
     const type = String(payload.type || '').toUpperCase();
     const status = String(payload.status || '').toUpperCase();
 
-    // Só creditamos depósitos Pix aprovados
-    if (type !== 'DEPOSIT' || !PAID_STATUSES.includes(status.toLowerCase())) {
+    // Só creditamos depósitos Pix efetivamente confirmados (type = DEPOSIT e status = SETTLED)
+    if (type !== 'DEPOSIT' || status !== 'SETTLED') {
       return res.status(200).json({ status: true, received: true, ignored: true, reason: 'not_a_settled_deposit' });
     }
 

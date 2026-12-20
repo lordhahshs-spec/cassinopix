@@ -187,6 +187,11 @@
       return false;
     }
 
+    // Depósitos Pix (GladePay) e webhook precisam sempre chegar ao servidor real
+    if (url.includes('/api/deposits/') || url.includes('/api/webhooks/gladepay')) {
+      return false;
+    }
+
     return url.includes('/api/') || url.includes('/suitpay/') || url.includes('categories') || url.includes('banners') || url.includes('settings');
   }
 

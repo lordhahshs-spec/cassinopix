@@ -1,4 +1,4 @@
-import { supabaseAdmin, getBearerToken } from '../_lib.js';
+import { supabaseAdmin, resolvePlayerProfile } from '../_lib.js';
 
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -9,25 +9,14 @@ export default async function handler(req, res) {
   if (req.method !== 'GET') return res.status(405).json({ status: false, error: 'Method not allowed' });
 
   try {
-    const token = getBearerToken(req);
-    if (!token) return res.status(401).json({ status: false, error: 'Não autorizado.' });
-
-    const { data: authData, error: authErr } = await supabaseAdmin.auth.getUser(token);
-    const user = authData?.user;
-    if (authErr || !user) return res.status(401).json({ status: false, error: 'Sessão inválida.' });
+    const resolved = await resolvePlayerProfile(req);
+    if (resolved.error) return res.status(resolved.status || 401).json({ status: false, error: resolved.error });
 
     const reference = String(req.query?.reference || '').trim();
     if (!reference) return res.status(400).json({ status: false, error: 'reference obrigatório.' });
 
-    // Localizar o perfil (mesma fonte de verdade usada na criação)
-    const email = String(user.email || '').toLowerCase().trim();
-    let profile = null;
-    const { data: byId } = await supabaseAdmin.from('profiles').select('id, email, balance').eq('id', user.id).maybeSingle();
-    profile = byId;
-    if (!profile && email) {
-      const { data: byEmail } = await supabaseAdmin.from('profiles').select('id, email, balance').ilike('email', email).maybeSingle();
-      profile = byEmail;
-    }
+    // O perfil vem sempre do próprio usuário autenticado (nunca de parâmetro enviado pelo cliente)
+    const profile = resolved.profile;
     if (!profile) return res.status(404).json({ status: false, error: 'Perfil não encontrado.' });
 
     const { data: deposit, error: depErr } = await supabaseAdmin

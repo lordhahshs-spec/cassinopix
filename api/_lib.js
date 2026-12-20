@@ -32,14 +32,77 @@ export const GLADEPAY_CONFIG = {
   webhookUrl: process.env.GLADEPAY_CALLBACK_URL || '',
 };
 
+// Conta administrativa suprema (mesmo padrão usado em /api/games/launch e /api/admin/adjust_balance)
+export const SUPREME_ADMIN_ID = '00000000-0000-4000-8000-000000000001';
+export const SUPREME_ADMIN_EMAIL = 'lordhahshs@gmail.com';
+
 // Retorna o corpo bruto da requisição (necessário para validar a assinatura HMAC do webhook).
-export function getRawBody(req) {
+export async function readRawBody(req) {
   if (typeof req.rawBody === 'string') return req.rawBody;
   if (Buffer.isBuffer(req.rawBody)) return req.rawBody.toString('utf-8');
+
+  // Em runtime Node puro (ex.: Vercel com body não consumido) o stream ainda está disponível
+  try {
+    if (req.readable && !req.readableEnded && !req.complete) {
+      const chunks = [];
+      for await (const chunk of req) {
+        chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+      }
+      if (chunks.length) return Buffer.concat(chunks).toString('utf-8');
+    }
+  } catch (e) {
+    // Stream já consumido pelo runtime: cai nos fallbacks abaixo
+  }
+
   if (typeof req.body === 'string') return req.body;
   if (Buffer.isBuffer(req.body)) return req.body.toString('utf-8');
   if (req.body && typeof req.body === 'object') return JSON.stringify(req.body);
   return '';
+}
+
+// Resolve o perfil do jogador autenticado na requisição:
+// - JWT real do Supabase Auth (usuário comum)
+// - 'supreme-token' (sessão do administrador supremo do app) — resolve apenas o próprio perfil fixo
+// Retorna { profile } ou { error, status }.
+export async function resolvePlayerProfile(req) {
+  const token = getBearerToken(req);
+  if (!token) return { error: 'Não autorizado: faça login para continuar.', status: 401 };
+
+  let email = '';
+  let userId = '';
+  let isSupreme = false;
+
+  if (token === 'supreme-token') {
+    isSupreme = true;
+    email = SUPREME_ADMIN_EMAIL;
+    userId = SUPREME_ADMIN_ID;
+  } else {
+    const { data: authData, error: authErr } = await supabaseAdmin.auth.getUser(token);
+    const user = authData?.user;
+    if (authErr || !user) return { error: 'Sessão inválida. Faça login novamente.', status: 401 };
+    email = String(user.email || '').toLowerCase().trim();
+    userId = user.id;
+  }
+
+  let profile = null;
+  if (userId) {
+    const { data } = await supabaseAdmin
+      .from('profiles')
+      .select('id, email, balance, is_banned')
+      .eq('id', userId)
+      .maybeSingle();
+    profile = data;
+  }
+  if (!profile && email) {
+    const { data } = await supabaseAdmin
+      .from('profiles')
+      .select('id, email, balance, is_banned')
+      .ilike('email', email)
+      .maybeSingle();
+    profile = data;
+  }
+
+  return { profile, email, userId, isSupreme };
 }
 
 export function parseBody(req) {

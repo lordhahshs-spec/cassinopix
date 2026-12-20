@@ -4,6 +4,37 @@ import vue from '@vitejs/plugin-vue';
 import i18n from 'laravel-vue-i18n/vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+// Carrega variáveis server-side (ex.: GLADEPAY_SECRET / GLADEPAY_WEBHOOK_SECRET) de .env / .env.local
+// para process.env, usadas pelos handlers de /api no preview local. Não são expostas ao frontend.
+(function loadServerEnv() {
+    const configDir = path.dirname(fileURLToPath(import.meta.url));
+    for (const file of ['.env.local', '.env']) {
+        const envPath = path.resolve(configDir, file);
+        if (!fs.existsSync(envPath)) continue;
+        let content = '';
+        try {
+            content = fs.readFileSync(envPath, 'utf-8');
+        } catch (e) {
+            continue;
+        }
+        for (const line of content.split(/\r?\n/)) {
+            const trimmed = line.trim();
+            if (!trimmed || trimmed.startsWith('#')) continue;
+            const idx = trimmed.indexOf('=');
+            if (idx === -1) continue;
+            const key = trimmed.slice(0, idx).trim();
+            if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
+            if (process.env[key] !== undefined) continue;
+            let value = trimmed.slice(idx + 1).trim();
+            if ((value.startsWith('"') && value.endsWith('"')) || (value.startsWith("'") && value.endsWith("'"))) {
+                value = value.slice(1, -1);
+            }
+            process.env[key] = value;
+        }
+    }
+})();
 
 const mockSetting = {
     id: 1,

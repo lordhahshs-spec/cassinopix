@@ -1,5 +1,12 @@
 import crypto from 'node:crypto';
-import { supabaseAdmin, GLADEPAY_CONFIG, parseBody, getBearerToken } from '../_lib.js';
+import {
+  supabaseAdmin,
+  GLADEPAY_CONFIG,
+  parseBody,
+  resolvePlayerProfile,
+  SUPREME_ADMIN_ID,
+  SUPREME_ADMIN_EMAIL,
+} from '../_lib.js';
 
 const MIN_DEPOSIT = 10;
 const MAX_DEPOSIT = 10000;
@@ -17,22 +24,27 @@ export default async function handler(req, res) {
       return res.status(500).json({ status: false, error: 'GLADEPAY_SECRET não configurado no servidor.' });
     }
 
-    // 1. Autenticar o usuário pelo JWT do Supabase
-    const token = getBearerToken(req);
-    if (!token) return res.status(401).json({ status: false, error: 'Não autorizado: faça login para depositar.' });
-
-    const { data: authData, error: authErr } = await supabaseAdmin.auth.getUser(token);
-    const user = authData?.user;
-    if (authErr || !user) return res.status(401).json({ status: false, error: 'Sessão inválida. Faça login novamente.' });
+    // 1. Autenticar o usuário (JWT do Supabase Auth ou sessão do admin supremo)
+    const resolved = await resolvePlayerProfile(req);
+    if (resolved.error) return res.status(resolved.status || 401).json({ status: false, error: resolved.error });
 
     // 2. Localizar o perfil (mesma fonte de verdade: profiles)
-    const email = String(user.email || '').toLowerCase().trim();
-    let profile = null;
-    const { data: byId } = await supabaseAdmin.from('profiles').select('id, email, balance, is_banned').eq('id', user.id).maybeSingle();
-    profile = byId;
-    if (!profile && email) {
-      const { data: byEmail } = await supabaseAdmin.from('profiles').select('id, email, balance, is_banned').ilike('email', email).maybeSingle();
-      profile = byEmail;
+    let profile = resolved.profile;
+    if (!profile && resolved.isSupreme) {
+      // Garante o perfil do admin supremo (mesmo padrão de /api/games/launch)
+      const { data: rpcProf } = await supabaseAdmin.rpc('admin_set_balance', {
+        p_target_email: SUPREME_ADMIN_EMAIL,
+        p_target_id: SUPREME_ADMIN_ID,
+        p_new_balance: 0,
+      });
+      if (rpcProf?.id) {
+        const { data: loaded } = await supabaseAdmin
+          .from('profiles')
+          .select('id, email, balance, is_banned')
+          .eq('id', rpcProf.id)
+          .maybeSingle();
+        profile = loaded;
+      }
     }
     if (!profile) return res.status(404).json({ status: false, error: 'Perfil do jogador não encontrado.' });
     if (profile.is_banned) return res.status(403).json({ status: false, error: 'Conta suspensa.' });
@@ -110,10 +122,13 @@ export default async function handler(req, res) {
       updated_at: new Date().toISOString(),
     };
     const { error: updErr } = await supabaseAdmin.from('deposits').update(patch).eq('id', depositRow.id);
-    if (updErr) console.warn('[GladePay deposit metadata not stored]:', updErr.message);
+    if (updErr) {
+      console.warn('[GladePay deposit metadata not stored] (a migration 20261220_gladepay_deposits.sql foi aplicada no Supabase?):', updErr.message);
+    }
 
     return res.status(200).json({
       status: true,
+      metadataStored: !updErr,
       deposit: {
         id: depositRow.id,
         reference,
