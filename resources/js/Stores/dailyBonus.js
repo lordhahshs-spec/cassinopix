@@ -173,24 +173,35 @@ export const useDailyBonusStore = defineStore('dailyBonus', {
     async refresh() {
       if (this.loading) return false;
       this.loading = true;
-      const res = await fetchDailyBonusState();
-      this.loading = false;
 
-      if (res && res.status === true) {
-        this.applyState(res);
-        this.loaded = true;
-        this.error = null;
-        this.errorCode = null;
-        if (!this.canClaim && this.targetMs) this.scheduleGuardReset();
-        return true;
+      try {
+        const res = await fetchDailyBonusState();
+
+        if (res && res.status === true) {
+          this.applyState(res);
+          this.loaded = true;
+          this.error = null;
+          this.errorCode = null;
+          if (!this.canClaim && this.targetMs) this.scheduleGuardReset();
+          return true;
+        }
+
+        this.errorCode = res?.code || 'NETWORK_ERROR';
+        this.error = res?.error || 'Não foi possível carregar o bônus diário agora.';
+        if (!this.data) this.loaded = true;
+        // Falha não libera nada: aguarda antes de permitir nova consulta automática
+        this.scheduleGuardReset();
+        return false;
+      } catch (e) {
+        // Exceção inesperada: nunca libera coleta nem presume estado válido
+        this.errorCode = 'UNEXPECTED_ERROR';
+        this.error = 'Não foi possível carregar o bônus diário agora. Tente novamente em instantes.';
+        if (!this.data) this.loaded = true;
+        this.scheduleGuardReset();
+        return false;
+      } finally {
+        this.loading = false;
       }
-
-      this.errorCode = res?.code || 'NETWORK_ERROR';
-      this.error = res?.error || 'Não foi possível carregar o bônus diário agora.';
-      if (!this.data) this.loaded = true;
-      // Falha não libera nada: aguarda antes de permitir nova consulta automática
-      this.scheduleGuardReset();
-      return false;
     },
 
     async init() {
@@ -234,31 +245,37 @@ export const useDailyBonusStore = defineStore('dailyBonus', {
       this.claimError = null;
       this.success = null;
 
-      // O serviço reutiliza o request_id pendente em caso de falha de comunicação.
-      const res = await claimDailyBonus();
+      try {
+        // O serviço reutiliza o request_id pendente em caso de falha de comunicação.
+        const res = await claimDailyBonus();
 
-      if (res && res.status === true && res.claim) {
-        this.applyState(res);
-        this.loaded = true;
-        this.error = null;
-        this.errorCode = null;
-        this.success = {
-          amount: Number(res.claim.amount || 0),
-          day: Number(res.claim.day || 0),
-          duplicate: res.duplicate === true,
-        };
-        // Se o backend não conseguiu devolver o estado atualizado, busca de novo
-        if (res.state_error || res.bonus_balance == null) {
-          await this.refresh();
-        }
-      } else {
-        this.claimError = res?.error || 'Não foi possível coletar o bônus agora. Tente novamente.';
-        if (res && res.code === 'DAILY_BONUS_NOT_AVAILABLE' && Array.isArray(res.days)) {
+        if (res && res.status === true && res.claim) {
           this.applyState(res);
+          this.loaded = true;
+          this.error = null;
+          this.errorCode = null;
+          this.success = {
+            amount: Number(res.claim.amount || 0),
+            day: Number(res.claim.day || 0),
+            duplicate: res.duplicate === true,
+          };
+          // Se o backend não conseguiu devolver o estado atualizado, busca de novo
+          if (res.state_error || res.bonus_balance == null) {
+            await this.refresh();
+          }
+        } else {
+          this.claimError = res?.error || 'Não foi possível coletar o bônus agora. Tente novamente.';
+          if (res && res.code === 'DAILY_BONUS_NOT_AVAILABLE' && Array.isArray(res.days)) {
+            this.applyState(res);
+          }
         }
+      } catch (e) {
+        // Exceção inesperada: coleta NÃO é considerada concluída
+        this.success = null;
+        this.claimError = 'Não foi possível confirmar a coleta do bônus. Tente novamente.';
+      } finally {
+        this.isClaiming = false;
       }
-
-      this.isClaiming = false;
     },
 
     reset() {
