@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import {
   supabaseAdmin,
   GLADEPAY_CONFIG,
@@ -78,18 +77,17 @@ export default async function handler(req, res) {
     const amountCents = Math.round(amount * 100);
     const amountValue = Number((amountCents / 100).toFixed(2));
 
-    // 4. Criar a referência única e registrar o depósito pendente vinculado ao usuário
-    const reference = `dep_${crypto.randomUUID().replace(/-/g, '')}`;
-
+    // 4. Registrar o depósito pendente vinculado ao usuário.
+    // A tabela "deposits" do Supabase tem id uuid (gerado por gen_random_uuid()); usamos esse
+    // próprio id como "reference" enviada à GladePay (não existe coluna transaction_id no schema).
     const { data: depositRow, error: insErr } = await insertDepositRow({
       user_id: profile.id,
       amount: amountValue,
       status: 'pending',
       gateway: 'gladepay',
-      transaction_id: reference,
     });
 
-    if (insErr || !depositRow) {
+    if (insErr || !depositRow || !depositRow.id) {
       console.error('[GladePay deposit insert error]:', insErr);
       const dbMsg = String(insErr?.message || 'insert não retornou registro');
       let hint = '';
@@ -107,6 +105,8 @@ export default async function handler(req, res) {
         dbHint: insErr?.hint || null,
       });
     }
+
+    const reference = String(depositRow.id);
 
     // 5. URL de callback do webhook (sempre HTTPS)
     const host = req.headers['x-forwarded-host'] || req.headers.host;

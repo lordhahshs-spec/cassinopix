@@ -1,9 +1,10 @@
 -- =========================================================================
 -- GLADEPAY (PIX) — ESTRUTURA DE DEPÓSITOS + RPC DE CRÉDITO ATÔMICO/IDEMPOTENTE
--- Copie e rode no "SQL Editor" do Supabase antes de ativar o webhook.
+-- Compatível com o schema real de public.deposits (id uuid, user_id, amount,
+-- status, gateway, created_at...). Idempotente: pode ser executado novamente.
 -- =========================================================================
 
--- 1. Colunas da cobrança GladePay na tabela de depósitos existente
+-- 1. Colunas da cobrança GladePay na tabela de depósitos já existente
 ALTER TABLE public.deposits ADD COLUMN IF NOT EXISTS public_id TEXT;
 ALTER TABLE public.deposits ADD COLUMN IF NOT EXISTS tx_id TEXT;
 ALTER TABLE public.deposits ADD COLUMN IF NOT EXISTS qr_code_text TEXT;
@@ -13,25 +14,15 @@ ALTER TABLE public.deposits ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ;
 ALTER TABLE public.deposits ADD COLUMN IF NOT EXISTS credited_at TIMESTAMPTZ;
 ALTER TABLE public.deposits ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ DEFAULT NOW();
 
--- 2. Garante que a referência (transaction_id) não se repete para o mesmo gateway
-DO $$
-BEGIN
-    IF NOT EXISTS (
-        SELECT 1 FROM pg_indexes
-        WHERE schemaname = 'public' AND indexname = 'uq_deposits_gateway_reference'
-    ) THEN
-        CREATE UNIQUE INDEX uq_deposits_gateway_reference
-            ON public.deposits (gateway, transaction_id)
-            WHERE transaction_id IS NOT NULL;
-    END IF;
-EXCEPTION
-    WHEN unique_violation THEN NULL;
-    WHEN OTHERS THEN NULL;
-END $$;
+-- 2. public_id único (quando presente) — evita duas linhas vinculadas à mesma cobrança
+CREATE UNIQUE INDEX IF NOT EXISTS uq_deposits_gladepay_public_id
+    ON public.deposits (public_id)
+    WHERE public_id IS NOT NULL;
 
 -- 3. RPC transacional: credita o saldo UMA única vez por depósito
+--    - Localiza o depósito por public_id (preferencial) ou pelo id (uuid = reference enviada à GladePay)
 --    - Bloqueia a linha do depósito (FOR UPDATE) contra notificações duplicadas concorrentes
---    - Só credita se o depósito ainda não foi pago
+--    - Só credita se o depósito ainda estiver 'pending'
 --    - Bloqueia a linha do perfil (FOR UPDATE) para não perder saldo em concorrência
 CREATE OR REPLACE FUNCTION public.credit_gladepay_deposit(
     p_reference TEXT,
@@ -50,9 +41,12 @@ DECLARE
 BEGIN
     SELECT * INTO v_dep
     FROM public.deposits
-    WHERE transaction_id = p_reference
-      AND gateway = 'gladepay'
-    ORDER BY id DESC
+    WHERE gateway = 'gladepay'
+      AND (
+          (p_public_id IS NOT NULL AND public_id = p_public_id)
+          OR (p_reference IS NOT NULL AND id::text = p_reference)
+      )
+    ORDER BY created_at DESC
     LIMIT 1
     FOR UPDATE;
 
@@ -63,7 +57,10 @@ BEGIN
     v_status := LOWER(COALESCE(v_dep.status, 'pending'));
 
     IF v_status IN ('settled', 'paid', 'completed', 'credited') THEN
-        SELECT balance INTO v_profile FROM public.profiles WHERE id = v_dep.user_id LIMIT 1;
+        SELECT balance INTO v_profile
+        FROM public.profiles
+        WHERE id::text = v_dep.user_id::text
+        LIMIT 1;
         RETURN jsonb_build_object(
             'status', 'DUPLICATE',
             'duplicate', true,
@@ -78,7 +75,7 @@ BEGIN
 
     SELECT id, balance INTO v_profile
     FROM public.profiles
-    WHERE id = v_dep.user_id
+    WHERE id::text = v_dep.user_id::text
     LIMIT 1
     FOR UPDATE;
 
@@ -104,7 +101,7 @@ BEGIN
     RETURN jsonb_build_object(
         'status', 'CREDITED',
         'credited', true,
-        'user_id', v_profile.id,
+        'user_id', v_dep.user_id,
         'amount', COALESCE(v_dep.amount, 0.00),
         'balance', v_new_balance
     );

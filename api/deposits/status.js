@@ -19,12 +19,14 @@ export default async function handler(req, res) {
     const profile = resolved.profile;
     if (!profile) return res.status(404).json({ status: false, error: 'Perfil não encontrado.' });
 
-    const { data: deposit, error: depErr } = await supabaseAdmin
+    // A referência é o próprio id (uuid) do depósito; aceita também o public_id da GladePay
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(reference);
+    let depQuery = supabaseAdmin
       .from('deposits')
-      .select('id, user_id, amount, status, transaction_id')
-      .eq('transaction_id', reference)
-      .eq('user_id', profile.id)
-      .maybeSingle();
+      .select('id, user_id, amount, status')
+      .eq('user_id', profile.id);
+    depQuery = isUuid ? depQuery.eq('id', reference) : depQuery.eq('public_id', reference);
+    const { data: deposit, error: depErr } = await depQuery.maybeSingle();
 
     if (depErr || !deposit) return res.status(404).json({ status: false, error: 'Depósito não encontrado.' });
 

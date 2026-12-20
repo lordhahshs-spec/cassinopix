@@ -93,13 +93,33 @@ export default async function handler(req, res) {
       return res.status(400).json({ status: false, error: 'reference ausente.' });
     }
 
-    // 1. Localizar o depósito pela reference + publicId (vínculo com o usuário correto)
-    const { data: deposit, error: depErr } = await supabaseAdmin
-      .from('deposits')
-      .select('*')
-      .eq('transaction_id', reference)
-      .eq('gateway', 'gladepay')
-      .maybeSingle();
+    // 1. Localizar o depósito (vínculo com o usuário correto).
+    // O schema de "deposits" tem id uuid; a reference enviada à GladePay é esse id.
+    // Preferimos casar pelo public_id (id público da cobrança) e caímos para o id quando necessário.
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(reference));
+    let deposit = null;
+    let depErr = null;
+
+    if (publicId) {
+      const byPublicId = await supabaseAdmin
+        .from('deposits')
+        .select('*')
+        .eq('gateway', 'gladepay')
+        .eq('public_id', publicId)
+        .maybeSingle();
+      deposit = byPublicId.data;
+      depErr = byPublicId.error;
+    }
+    if (!deposit && !depErr && isUuid) {
+      const byId = await supabaseAdmin
+        .from('deposits')
+        .select('*')
+        .eq('gateway', 'gladepay')
+        .eq('id', reference)
+        .maybeSingle();
+      deposit = byId.data;
+      depErr = byId.error;
+    }
 
     if (depErr) {
       console.error('[GladePay webhook] Erro ao consultar depósito:', depErr);
@@ -141,8 +161,14 @@ export default async function handler(req, res) {
     // 3.1 Compare-and-set atômico no depósito: só uma notificação consegue marcar como pago
     const { data: claimed, error: claimErr } = await supabaseAdmin
       .from('deposits')
-      .update({ status: 'settled' })
+      .update({
+        status: 'settled',
+        public_id: deposit.public_id || publicId || null,
+        paid_at: deposit.paid_at || new Date().toISOString(),
+        credited_at: new Date().toISOString(),
+      })
       .eq('id', deposit.id)
+      .eq('gateway', 'gladepay')
       .in('status', ['pending'])
       .select()
       .maybeSingle();
