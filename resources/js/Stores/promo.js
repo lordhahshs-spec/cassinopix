@@ -31,28 +31,34 @@ function markSeenLocally(uid) {
 let loadToken = 0;
 
 // Fila de eventos POR USUÁRIO. Garante que "shown", "dismissed" e "cta" sejam
-// enviados em ordem (dismissed/cta nunca ultrapassam o "shown") e que a falha de
-// um evento não quebre a fila nem gere rejeição não tratada. A UI não aguarda.
+// enviados em ordem (dismissed/cta nunca ultrapassam um "shown" pendente) e que
+// a falha de um evento não quebre a fila nem gere rejeição não tratada. A UI não
+// aguarda o backend.
 const eventQueues = new Map(); // uid -> Promise
 // Guard por usuário: evita enfileirar "shown" mais de uma vez para a mesma conta.
+// É liberado quando o envio de "shown" falha, permitindo nova tentativa.
 const shownEnqueued = new Set();
 
 function enqueuePromoEvent(uid, event) {
   const key = uid || 'anon';
   const previous = eventQueues.get(key) || Promise.resolve();
 
+  // Promise "limpa": nunca rejeita. Resolve com o resultado de trackPromoEvent
+  // (ou { status:false } em falha inesperada) para quem precisar inspecionar.
   const next = previous
     .catch(() => {})
     .then(() => trackPromoEvent(event))
-    .catch(() => {})
-    .finally(() => {
-      if (eventQueues.get(key) === next) {
-        eventQueues.delete(key);
-      }
-    });
+    .catch(() => ({ status: false, code: 'UNEXPECTED_ERROR' }));
 
-  eventQueues.set(key, next);
-  return next;
+  const settled = next.then((result) => {
+    if (eventQueues.get(key) === settled) {
+      eventQueues.delete(key);
+    }
+    return result;
+  });
+
+  eventQueues.set(key, settled);
+  return settled;
 }
 
 export const usePromoStore = defineStore('promo', {
@@ -173,7 +179,15 @@ export const usePromoStore = defineStore('promo', {
       // Proteção contra concorrência/duplicidade: uma única impressão por conta.
       if (shownEnqueued.has(uid)) return;
       shownEnqueued.add(uid);
-      enqueuePromoEvent(uid, 'shown');
+
+      const promise = enqueuePromoEvent(uid, 'shown');
+      // Falha no envio libera o guard para permitir nova tentativa; sucesso
+      // (status: true, incluindo "já registrado") mantém a proteção.
+      promise.then((result) => {
+        if (!result || result.status !== true) {
+          if (shownEnqueued.has(uid)) shownEnqueued.delete(uid);
+        }
+      });
     },
 
     reset() {
