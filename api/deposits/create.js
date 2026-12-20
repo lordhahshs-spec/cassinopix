@@ -1,0 +1,134 @@
+import crypto from 'node:crypto';
+import { supabaseAdmin, GLADEPAY_CONFIG, parseBody, getBearerToken } from '../_lib.js';
+
+const MIN_DEPOSIT = 10;
+const MAX_DEPOSIT = 10000;
+
+export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+
+  if (req.method === 'OPTIONS') return res.status(200).end();
+  if (req.method !== 'POST') return res.status(405).json({ status: false, error: 'Method not allowed' });
+
+  try {
+    if (!GLADEPAY_CONFIG.secret) {
+      return res.status(500).json({ status: false, error: 'GLADEPAY_SECRET não configurado no servidor.' });
+    }
+
+    // 1. Autenticar o usuário pelo JWT do Supabase
+    const token = getBearerToken(req);
+    if (!token) return res.status(401).json({ status: false, error: 'Não autorizado: faça login para depositar.' });
+
+    const { data: authData, error: authErr } = await supabaseAdmin.auth.getUser(token);
+    const user = authData?.user;
+    if (authErr || !user) return res.status(401).json({ status: false, error: 'Sessão inválida. Faça login novamente.' });
+
+    // 2. Localizar o perfil (mesma fonte de verdade: profiles)
+    const email = String(user.email || '').toLowerCase().trim();
+    let profile = null;
+    const { data: byId } = await supabaseAdmin.from('profiles').select('id, email, balance, is_banned').eq('id', user.id).maybeSingle();
+    profile = byId;
+    if (!profile && email) {
+      const { data: byEmail } = await supabaseAdmin.from('profiles').select('id, email, balance, is_banned').ilike('email', email).maybeSingle();
+      profile = byEmail;
+    }
+    if (!profile) return res.status(404).json({ status: false, error: 'Perfil do jogador não encontrado.' });
+    if (profile.is_banned) return res.status(403).json({ status: false, error: 'Conta suspensa.' });
+
+    // 3. Validar valor (em reais -> centavos)
+    const body = parseBody(req);
+    const amount = Number(body.amount);
+    if (!Number.isFinite(amount) || amount < MIN_DEPOSIT || amount > MAX_DEPOSIT) {
+      return res.status(400).json({ status: false, error: `Valor inválido. Mínimo R$ ${MIN_DEPOSIT},00 e máximo R$ ${MAX_DEPOSIT},00.` });
+    }
+    const amountCents = Math.round(amount * 100);
+    const amountValue = Number((amountCents / 100).toFixed(2));
+
+    // 4. Criar a referência única e registrar o depósito pendente vinculado ao usuário
+    const reference = `dep_${crypto.randomUUID().replace(/-/g, '')}`;
+
+    const { data: depositRow, error: insErr } = await supabaseAdmin
+      .from('deposits')
+      .insert({
+        user_id: profile.id,
+        amount: amountValue,
+        status: 'pending',
+        gateway: 'gladepay',
+        transaction_id: reference,
+      })
+      .select()
+      .single();
+
+    if (insErr || !depositRow) {
+      console.error('[GladePay deposit insert error]:', insErr);
+      return res.status(500).json({ status: false, error: 'Não foi possível registrar o depósito.' });
+    }
+
+    // 5. URL de callback do webhook (sempre HTTPS)
+    const host = req.headers['x-forwarded-host'] || req.headers.host;
+    const callbackUrl = GLADEPAY_CONFIG.webhookUrl || `https://${host}/api/webhooks/gladepay`;
+
+    // 6. Criar a cobrança Pix na GladePay (POST /v1/deposito)
+    let gpRes;
+    let gpData = {};
+    try {
+      gpRes = await fetch(`${GLADEPAY_CONFIG.baseUrl}/v1/deposito`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${GLADEPAY_CONFIG.secret}`,
+          'Content-Type': 'application/json',
+          Accept: 'application/json',
+        },
+        body: JSON.stringify({ amountCents, reference, callbackUrl }),
+      });
+      gpData = await gpRes.json().catch(() => ({}));
+    } catch (err) {
+      console.error('[GladePay connection error]:', err);
+      await supabaseAdmin.from('deposits').update({ status: 'failed' }).eq('id', depositRow.id);
+      return res.status(502).json({ status: false, error: 'Falha de comunicação com a GladePay.' });
+    }
+
+    const hasQr = gpData && (gpData.qrCodeText || gpData.qrCodeBase64 || gpData.qrCodeUrl);
+    if (!gpRes.ok || !hasQr) {
+      console.error('[GladePay create error]:', gpRes.status, gpData);
+      await supabaseAdmin.from('deposits').update({ status: 'failed' }).eq('id', depositRow.id);
+      return res.status(502).json({
+        status: false,
+        error: gpData?.message || gpData?.error || 'A GladePay não retornou a cobrança Pix.',
+      });
+    }
+
+    // 7. Guardar os identificadores da cobrança (colunas adicionadas pela migration da GladePay)
+    const patch = {
+      public_id: gpData.publicId || null,
+      tx_id: gpData.txId || null,
+      qr_code_text: gpData.qrCodeText || null,
+      qr_code_url: gpData.qrCodeUrl || null,
+      amount_cents: amountCents,
+      updated_at: new Date().toISOString(),
+    };
+    const { error: updErr } = await supabaseAdmin.from('deposits').update(patch).eq('id', depositRow.id);
+    if (updErr) console.warn('[GladePay deposit metadata not stored]:', updErr.message);
+
+    return res.status(200).json({
+      status: true,
+      deposit: {
+        id: depositRow.id,
+        reference,
+        publicId: gpData.publicId || null,
+        txId: gpData.txId || null,
+        status: gpData.status || 'pending',
+        amount: amountValue,
+        amountCents,
+        qrCodeText: gpData.qrCodeText || null,
+        qrCodeBase64: gpData.qrCodeBase64 || null,
+        qrCodeUrl: gpData.qrCodeUrl || null,
+      },
+    });
+  } catch (err) {
+    console.error('[Deposit create error]:', err);
+    return res.status(500).json({ status: false, error: err.message || 'Erro interno ao criar o depósito.' });
+  }
+}

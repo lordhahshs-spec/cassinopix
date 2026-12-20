@@ -24,3 +24,34 @@ export const PROFT_CONFIG = {
   secretKey: process.env.PROFTGAMES_SECRET || 'e1eb4ce5f135d9499f6228843bb256a74c38dc2520718e0ac4384ecfcca42aee',
   baseUrl: process.env.PROFTGAMES_BASE_URL || 'https://proftgames.com',
 };
+
+export const GLADEPAY_CONFIG = {
+  baseUrl: process.env.GLADEPAY_BASE_URL || 'https://app.hubgladepay.com',
+  secret: process.env.GLADEPAY_SECRET || '',
+  webhookSecret: process.env.GLADEPAY_WEBHOOK_SECRET || '',
+  webhookUrl: process.env.GLADEPAY_CALLBACK_URL || '',
+};
+
+// Retorna o corpo bruto da requisição (necessário para validar a assinatura HMAC do webhook).
+export function getRawBody(req) {
+  if (typeof req.rawBody === 'string') return req.rawBody;
+  if (Buffer.isBuffer(req.rawBody)) return req.rawBody.toString('utf-8');
+  if (typeof req.body === 'string') return req.body;
+  if (Buffer.isBuffer(req.body)) return req.body.toString('utf-8');
+  if (req.body && typeof req.body === 'object') return JSON.stringify(req.body);
+  return '';
+}
+
+export function parseBody(req) {
+  if (req.body && typeof req.body === 'object' && !Buffer.isBuffer(req.body)) return req.body;
+  try {
+    return JSON.parse(typeof req.body === 'string' && req.body ? req.body : '{}');
+  } catch (e) {
+    return {};
+  }
+}
+
+export function getBearerToken(req) {
+  const authHeader = req.headers.authorization || '';
+  return authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+}

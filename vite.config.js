@@ -59,6 +59,9 @@ function previewSpaPlugin() {
         '/api/admin/adjust_balance': './api/admin/adjust_balance.js',
         '/api/admin/seed_admin': './api/admin/seed_admin.js',
         '/api/games/launch': './api/games/launch.js',
+        '/api/deposits/create': './api/deposits/create.js',
+        '/api/deposits/status': './api/deposits/status.js',
+        '/api/webhooks/gladepay': './api/webhooks/gladepay.js',
         '/api/gold_api/user_balance': './api/gold_api/user_balance.js',
         '/api/gold_api/game_callback': './api/gold_api/game_callback.js',
         '/gold_api/user_balance': './api/gold_api/user_balance.js',
@@ -86,6 +89,7 @@ function previewSpaPlugin() {
                             const chunks = [];
                             for await (const chunk of req) chunks.push(chunk);
                             const rawBody = Buffer.concat(chunks).toString('utf-8');
+                            req.rawBody = rawBody;
                             try {
                                 req.body = rawBody ? JSON.parse(rawBody) : {};
                             } catch {

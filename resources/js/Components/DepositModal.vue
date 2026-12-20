@@ -106,12 +106,18 @@
           </div>
 
           <!-- 7. Action Button -->
+          <p v-if="errorMsg" class="text-xs font-bold text-rose-400 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3 py-2.5">
+            {{ errorMsg }}
+          </p>
+
           <button
             @click="generatePix"
-            class="w-full py-3.5 bg-gradient-to-r from-[#FFC000] to-[#FFA000] hover:brightness-110 text-black font-black text-sm rounded-xl shadow-lg shadow-yellow-500/20 transition transform active:scale-95 flex items-center justify-center gap-2"
+            :disabled="creating"
+            class="w-full py-3.5 bg-gradient-to-r from-[#FFC000] to-[#FFA000] hover:brightness-110 disabled:opacity-60 disabled:cursor-not-allowed text-black font-black text-sm rounded-xl shadow-lg shadow-yellow-500/20 transition transform active:scale-95 flex items-center justify-center gap-2"
           >
-            <span>Gerar PIX</span>
-            <span>→</span>
+            <span v-if="creating" class="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin"></span>
+            <span>{{ creating ? 'Gerando PIX...' : 'Gerar PIX' }}</span>
+            <span v-if="!creating">→</span>
           </button>
         </div>
 
@@ -122,14 +128,21 @@
           </div>
           <div>
             <h4 class="font-extrabold text-white text-lg">PIX Copia e Cola Gerado</h4>
-            <p class="text-xs text-gray-400">Valor a pagar: <strong class="text-[#FFC000] text-sm">{{ formatBRL(safeAmount) }}</strong></p>
+            <p class="text-xs text-gray-400">Valor a pagar: <strong class="text-[#FFC000] text-sm">{{ formatBRL(pixData?.amount ?? safeAmount) }}</strong></p>
           </div>
 
-          <!-- Fake QR display -->
-          <div class="w-48 h-48 mx-auto bg-white p-3 rounded-2xl flex items-center justify-center shadow-lg">
-            <div class="text-black text-center p-2 border-2 border-black border-dashed rounded-lg">
+          <!-- QR Code da GladePay -->
+          <div class="w-48 h-48 mx-auto bg-white p-3 rounded-2xl flex items-center justify-center shadow-lg overflow-hidden">
+            <img
+              v-if="qrImageSrc"
+              :src="qrImageSrc"
+              alt="QR Code PIX"
+              class="w-full h-full object-contain"
+              draggable="false"
+            />
+            <div v-else class="text-black text-center p-2 border-2 border-black border-dashed rounded-lg">
               <span class="text-[10px] font-mono font-bold block">PAGAMENTO PIX</span>
-              <span class="text-[9px] text-gray-500 block">PlayCassino Intermediadora</span>
+              <span class="text-[9px] text-gray-500 block">Use o código copia e cola abaixo</span>
             </div>
           </div>
 
@@ -138,7 +151,7 @@
             <input
               type="text"
               readonly
-              :value="fakePixCode"
+              :value="pixData?.qrCodeText || ''"
               class="bg-transparent text-xs text-gray-400 truncate flex-1 focus:outline-none px-2"
             />
             <button
@@ -149,13 +162,11 @@
             </button>
           </div>
 
-          <!-- Simulate Payment -->
-          <button
-            @click="simulatePayment"
-            class="w-full py-2.5 bg-[#252831] hover:bg-[#FFC000] hover:text-black text-[#FFC000] font-bold text-xs rounded-xl border border-[#FFC000]/30 transition"
-          >
-            Simular Pagamento Concluído
-          </button>
+          <!-- Aguardando confirmação do pagamento -->
+          <div class="w-full py-2.5 bg-[#252831] text-[#FFC000] font-bold text-xs rounded-xl border border-[#FFC000]/30 flex items-center justify-center gap-2">
+            <span class="w-3.5 h-3.5 border-2 border-[#FFC000] border-t-transparent rounded-full animate-spin"></span>
+            <span>Aguardando confirmação do pagamento...</span>
+          </div>
         </div>
       </div>
     </div>
@@ -163,16 +174,21 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue';
+import { ref, computed, watch, onUnmounted } from 'vue';
+import axios from 'axios';
 import { useAuthStore } from '../Stores/auth';
 
 const auth = useAuthStore();
 const presets = [20, 50, 100, 200, 500, 1000];
 const amount = ref(50);
 const acceptBonus = ref(true);
-const pixGenerated = ref(false);
 const copied = ref(false);
-const fakePixCode = ref('00020126580014br.gov.bcb.pix0136ecompag-pix-gamespix-instant5204000053039865802BR5913GAMESPIX');
+const creating = ref(false);
+const errorMsg = ref('');
+const pixData = ref(null);
+let pollTimer = null;
+
+const pixGenerated = computed(() => !!pixData.value);
 
 const safeAmount = computed(() => {
   const v = Number(amount.value);
@@ -184,23 +200,108 @@ const safeAmount = computed(() => {
 const bonusAmount = computed(() => (acceptBonus.value ? safeAmount.value : 0));
 const totalAmount = computed(() => safeAmount.value + bonusAmount.value);
 
+const qrImageSrc = computed(() => {
+  const data = pixData.value;
+  if (!data) return '';
+  if (data.qrCodeBase64) {
+    const raw = String(data.qrCodeBase64);
+    return raw.startsWith('data:') ? raw : `data:image/png;base64,${raw}`;
+  }
+  return data.qrCodeUrl || '';
+});
+
 function formatBRL(value) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Number(value) || 0);
 }
 
-function generatePix() {
-  pixGenerated.value = true;
+function authHeaders() {
+  const token = auth.session?.access_token;
+  return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
+function stopPolling() {
+  if (pollTimer) {
+    clearInterval(pollTimer);
+    pollTimer = null;
+  }
+}
+
+function resetPix() {
+  stopPolling();
+  pixData.value = null;
+  errorMsg.value = '';
+  copied.value = false;
+}
+
+async function generatePix() {
+  if (creating.value) return;
+  errorMsg.value = '';
+  if (safeAmount.value < 10) {
+    errorMsg.value = 'O valor mínimo para depósito é R$ 10,00.';
+    return;
+  }
+  if (!auth.session?.access_token) {
+    errorMsg.value = 'Faça login para gerar um PIX.';
+    return;
+  }
+
+  creating.value = true;
+  try {
+    const res = await axios.post('/api/deposits/create', { amount: safeAmount.value }, { headers: authHeaders() });
+    if (!res.data?.status || !res.data?.deposit) {
+      throw new Error(res.data?.error || 'Não foi possível gerar a cobrança PIX.');
+    }
+    pixData.value = res.data.deposit;
+    startPolling();
+  } catch (err) {
+    errorMsg.value = err.response?.data?.error || err.message || 'Erro ao gerar o PIX. Tente novamente.';
+  } finally {
+    creating.value = false;
+  }
+}
+
+function startPolling() {
+  stopPolling();
+  pollTimer = setInterval(checkPayment, 4000);
+}
+
+async function checkPayment() {
+  const reference = pixData.value?.reference;
+  if (!reference) return;
+  try {
+    const res = await axios.get('/api/deposits/status', {
+      params: { reference },
+      headers: authHeaders(),
+    });
+    if (res.data?.paid) {
+      stopPolling();
+      await auth.fetchProfile();
+      const paidAmount = res.data.amount ?? pixData.value?.amount ?? safeAmount.value;
+      resetPix();
+      auth.closeDepositModal();
+      alert(`Depósito de ${formatBRL(paidAmount)} confirmado! O saldo foi creditado na sua conta.`);
+    }
+  } catch (err) {
+    // Falha pontual de rede na consulta: mantém o polling
+  }
 }
 
 function copyPixCode() {
-  navigator.clipboard.writeText(fakePixCode.value);
+  const code = pixData.value?.qrCodeText;
+  if (!code) return;
+  navigator.clipboard.writeText(code);
   copied.value = true;
   setTimeout(() => (copied.value = false), 2000);
 }
 
-function simulatePayment() {
-  pixGenerated.value = false;
-  auth.closeDepositModal();
-  alert(`Solicitação PIX de ${formatBRL(safeAmount.value)} gerada! O saldo será creditado automaticamente assim que o pagamento for confirmado pela instituição bancária.`);
-}
+watch(
+  () => auth.isDepositModalOpen,
+  (open) => {
+    if (!open) resetPix();
+  }
+);
+
+onUnmounted(() => {
+  stopPolling();
+});
 </script>
