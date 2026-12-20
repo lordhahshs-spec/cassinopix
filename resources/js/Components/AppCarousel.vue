@@ -25,7 +25,7 @@
           <span class="block">NO 1º DEPÓSITO</span>
         </h2>
         <p class="text-xs sm:text-sm text-gray-300 font-medium line-clamp-2 max-w-md">
-          Deposite via PIX e dobre seu saldo instantaneamente para jogar no Fortune Tiger!
+          Deposite via PIX e dobre seu saldo instantaneamente para jogar em todos os jogos!
         </p>
         <div class="pt-1.5 sm:pt-2 flex items-center gap-2 sm:gap-3">
           <button
