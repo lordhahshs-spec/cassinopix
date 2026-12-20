@@ -1,16 +1,16 @@
 <template>
   <div
     @click="playGame"
-    class="group relative bg-[#1c1e24] hover:bg-[#252831] rounded-2xl overflow-hidden border border-[#2b2f3a] hover:border-[#FFC000]/60 transition-all duration-300 transform hover:-translate-y-1.5 shadow-md hover:shadow-xl hover:shadow-yellow-500/10 cursor-pointer flex flex-col"
+    class="group relative bg-[#1c1e24] hover:bg-[#252831] rounded-2xl overflow-hidden border border-[#2b2f3a] hover:border-[#FFC000]/60 transition duration-300 will-change-transform transform-gpu hover:-translate-y-1.5 shadow-md hover:shadow-xl hover:shadow-yellow-500/10 cursor-pointer flex flex-col"
   >
     <!-- Thumbnail Container -->
-    <div class="relative aspect-square w-full overflow-hidden bg-[#121317]">
+    <div class="relative aspect-square w-full overflow-hidden rounded-t-2xl bg-[#121317] transform-gpu isolate">
       <img
         :src="coverUrl"
         :alt="game.game_name"
         loading="lazy"
         decoding="async"
-        class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+        class="w-full h-full object-cover transition-transform duration-500 will-change-transform group-hover:scale-105"
         @error="onImgError"
       />
 
