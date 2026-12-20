@@ -50,23 +50,34 @@ body {
   scrollbar-width: none;
 }
 
-/* Subtle layered background: soft depth gradients + faint dot texture */
+/* Subtle layered background: cinematic gold light beams, glows and faint dot texture */
 .casino-bg {
-  background-color: #141414;
+  background-color: #0d0d10;
   background-image:
-    radial-gradient(1100px 600px at 12% -10%, rgba(255, 192, 0, 0.06), transparent 60%),
-    radial-gradient(900px 520px at 100% 4%, rgba(16, 185, 129, 0.05), transparent 55%),
-    radial-gradient(900px 900px at 50% 115%, rgba(255, 255, 255, 0.025), transparent 60%),
-    radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-  background-size: auto, auto, auto, 22px 22px;
+    linear-gradient(118deg, transparent 34%, rgba(255, 192, 0, 0.06) 47%, rgba(255, 192, 0, 0.012) 54%, transparent 66%),
+    linear-gradient(298deg, transparent 40%, rgba(255, 192, 0, 0.045) 52%, transparent 63%),
+    radial-gradient(900px 520px at 6% -8%, rgba(255, 192, 0, 0.12), transparent 60%),
+    radial-gradient(1000px 620px at 102% 2%, rgba(255, 170, 0, 0.10), transparent 58%),
+    radial-gradient(900px 700px at 50% 118%, rgba(255, 192, 0, 0.06), transparent 62%),
+    radial-gradient(520px 420px at -5% 58%, rgba(255, 192, 0, 0.06), transparent 70%),
+    radial-gradient(520px 420px at 105% 68%, rgba(255, 192, 0, 0.06), transparent 70%),
+    radial-gradient(rgba(255, 224, 150, 0.055) 1px, transparent 1px);
+  background-size: auto, auto, auto, auto, auto, auto, auto, 26px 26px;
 }
 
 /* Footer background harmonized with the main casino background */
 .casino-footer {
-  background-color: #111317;
+  background-color: #0b0b0e;
   background-image:
-    radial-gradient(720px 240px at 50% 0%, rgba(255, 192, 0, 0.05), transparent 70%),
-    radial-gradient(600px 220px at 100% 100%, rgba(16, 185, 129, 0.035), transparent 65%),
-    radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-  background-size: auto, auto, 22px 22px;
+    linear-gradient(120deg, transparent 40%, rgba(255, 192, 0, 0.05) 50%, transparent 60%),
+    radial-gradient(720px 240px at 50% 0%, rgba(255, 192, 0, 0.08), transparent 70%),
+    radial-gradient(520px 220px at 0% 100%, rgba(255, 170, 0, 0.05), transparent 65%),
+    radial-gradient(520px 220px at 100% 100%, rgba(255, 170, 0, 0.05), transparent 65%),
+    radial-gradient(rgba(255, 224, 150, 0.04) 1px, transparent 1px);
+  background-size: auto, auto, auto, auto, 24px 24px;
+}
+
+/* Subtle golden glow for section titles */
+.title-glow {
+  text-shadow: 0 0 18px rgba(255, 192, 0, 0.25);
 }
