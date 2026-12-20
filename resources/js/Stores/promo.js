@@ -29,8 +29,31 @@ function markSeenLocally(uid) {
 
 // Token de carga: invalida respostas em voo quando o usuário muda (ou no reset).
 let loadToken = 0;
-// Guard de impressão por usuário: nunca bloqueia o registro de outra conta.
-let impressionInFlightFor = null;
+
+// Fila de eventos POR USUÁRIO. Garante que "shown", "dismissed" e "cta" sejam
+// enviados em ordem (dismissed/cta nunca ultrapassam o "shown") e que a falha de
+// um evento não quebre a fila nem gere rejeição não tratada. A UI não aguarda.
+const eventQueues = new Map(); // uid -> Promise
+// Guard por usuário: evita enfileirar "shown" mais de uma vez para a mesma conta.
+const shownEnqueued = new Set();
+
+function enqueuePromoEvent(uid, event) {
+  const key = uid || 'anon';
+  const previous = eventQueues.get(key) || Promise.resolve();
+
+  const next = previous
+    .catch(() => {})
+    .then(() => trackPromoEvent(event))
+    .catch(() => {})
+    .finally(() => {
+      if (eventQueues.get(key) === next) {
+        eventQueues.delete(key);
+      }
+    });
+
+  eventQueues.set(key, next);
+  return next;
+}
 
 export const usePromoStore = defineStore('promo', {
   state: () => ({
@@ -129,23 +152,28 @@ export const usePromoStore = defineStore('promo', {
     close() {
       if (!this.isOpen) return;
       this.isOpen = false;
-      // Registra a dispensa (sem bloquear a UI).
-      trackPromoEvent('dismissed');
+      // Enfileira a dispensa: só é enviada depois que o "shown" terminar.
+      this.recordEvent('dismissed');
     },
 
     clickCta() {
-      // Registra o clique no CTA e fecha o popup para abrir o depósito.
-      trackPromoEvent('cta');
+      // Enfileira o clique no CTA (após o "shown") e fecha o popup na hora,
+      // sem travar a interface esperando o backend.
+      this.recordEvent('cta');
       this.isOpen = false;
+    },
+
+    recordEvent(event) {
+      const uid = this.currentUserId || 'anon';
+      enqueuePromoEvent(uid, event);
     },
 
     recordImpression() {
       const uid = this.currentUserId || 'anon';
-      if (impressionInFlightFor === uid) return;
-      impressionInFlightFor = uid;
-      trackPromoEvent('shown').finally(() => {
-        if (impressionInFlightFor === uid) impressionInFlightFor = null;
-      });
+      // Proteção contra concorrência/duplicidade: uma única impressão por conta.
+      if (shownEnqueued.has(uid)) return;
+      shownEnqueued.add(uid);
+      enqueuePromoEvent(uid, 'shown');
     },
 
     reset() {
