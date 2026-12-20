@@ -5,9 +5,6 @@
       <div class="flex flex-col sm:flex-row items-center justify-between gap-4">
         <router-link to="/" class="flex items-center gap-2.5 group">
           <img src="/assets/images/logo.png" alt="PlayCassino" class="h-8 w-auto object-contain" />
-          <span class="text-white font-extrabold text-sm tracking-wider">
-            Play<span class="text-[#FFC000]">Cassino</span>
-          </span>
         </router-link>
 
         <nav class="flex flex-wrap items-center justify-center gap-x-5 gap-y-1.5 text-[11px] sm:text-xs font-semibold">
