@@ -150,6 +150,11 @@
           </p>
         </div>
 
+        <!-- Aviso de animação não apresentada -->
+        <div v-if="animationNotice" class="w-full max-w-md rounded-2xl bg-indigo-500/10 border border-indigo-500/30 px-4 py-2.5 text-center">
+          <p class="text-xs font-bold text-indigo-300">{{ animationNotice }}</p>
+        </div>
+
         <!-- Erro do giro -->
         <div v-if="store.spinError" class="w-full max-w-md rounded-2xl bg-rose-500/10 border border-rose-500/30 px-4 py-2.5 text-center">
           <p class="text-xs font-bold text-rose-300">{{ store.spinError }}</p>
@@ -297,6 +302,7 @@ const rotation = ref(0);
 const spinning = ref(false);
 const resultPrize = ref(null);
 const resultMeta = ref(null);
+const animationNotice = ref(null);
 let spinTimer = null;
 
 const isAuthenticated = computed(() => auth.isAuthenticated);
@@ -386,26 +392,37 @@ async function handleSpin() {
   if (isBusy.value || !store.canSpin) return;
   resultPrize.value = null;
   resultMeta.value = null;
+  animationNotice.value = null;
 
   const res = await store.spin();
 
   if (res && res.status === true && res.spin) {
     const prize = res.spin.prize || {};
-    // Após o backend responder, o estado já foi aplicado; encontramos a fatia
-    // correspondente pelo código do prêmio e animamos até ela.
+    // Após o backend responder, o estado já foi aplicado; procuramos a fatia
+    // correspondente pelo código do prêmio.
     const list = store.prizes;
     const index = list.findIndex((p) => p.code === prize.code);
-    const targetIndex = index >= 0 ? index : 0;
 
-    animateToPrize(targetIndex);
+    if (index >= 0) {
+      animateToPrize(index);
 
-    if (spinTimer) clearTimeout(spinTimer);
-    spinTimer = setTimeout(() => {
+      if (spinTimer) clearTimeout(spinTimer);
+      spinTimer = setTimeout(() => {
+        spinning.value = false;
+        resultPrize.value = prize;
+        resultMeta.value = res.spin;
+        spinTimer = null;
+      }, SPIN_MS + 60);
+    } else {
+      // Prêmio não encontrado na lista atual: NÃO anima (nunca usa índice 0),
+      // preserva o resultado verdadeiro do backend e atualiza o estado.
       spinning.value = false;
       resultPrize.value = prize;
       resultMeta.value = res.spin;
-      spinTimer = null;
-    }, SPIN_MS + 60);
+      animationNotice.value =
+        'Seu giro foi processado com sucesso, mas não foi possível apresentar a animação do prêmio. O resultado acima e o histórico foram atualizados.';
+      await store.refresh();
+    }
   }
   // Em caso de erro, store.spinError já exibe a mensagem (sem travar a UI).
 }
