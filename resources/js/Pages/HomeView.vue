@@ -3,28 +3,26 @@
     <!-- Hero Carrossel -->
     <AppCarousel />
 
-    <!-- Search Row -->
-    <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5 bg-[#181a20] p-2.5 sm:p-3 rounded-2xl border border-[#262832]">
+    <!-- Busca + Categorias -->
+    <div class="space-y-3 sm:space-y-4">
       <!-- Search Input -->
-      <div class="relative w-full sm:w-80">
-        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
-        </svg>
-        <input
-          v-model="searchQuery"
-          type="text"
-          placeholder="Buscar jogo (ex: Tiger, Mines)..."
-          class="w-full bg-[#121317] border border-[#2b2f3a] rounded-xl pl-9 pr-4 py-2 text-xs text-white focus:outline-none focus:border-[#FFC000] transition"
-        />
+      <div class="flex flex-col items-center gap-2">
+        <div class="relative w-full max-w-md">
+          <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+          </svg>
+          <input
+            v-model="searchQuery"
+            type="text"
+            placeholder="Buscar jogo (ex: Tiger, Mines)..."
+            class="w-full bg-[#121317] border border-[#2b2f3a] rounded-xl pl-9 pr-4 py-2.5 text-xs text-white focus:outline-none focus:border-[#FFC000] transition"
+          />
+        </div>
+        <span class="text-xs text-gray-400">Mostrando <strong class="text-white">{{ filteredGames.length }}</strong> jogos</span>
       </div>
 
-      <div class="flex items-center justify-between w-full sm:w-auto gap-2 text-xs text-gray-400 px-1">
-        <span>Mostrando <strong class="text-white">{{ filteredGames.length }}</strong> jogos</span>
-      </div>
-    </div>
-
-    <!-- Categorias Circulares -->
-    <div class="flex items-start gap-3 sm:gap-4 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1">
+      <!-- Categorias Circulares -->
+      <div class="flex items-start justify-center gap-5 sm:gap-8">
       <button
         @click="selectedCategory = 'all'"
         class="flex flex-col items-center gap-1.5 flex-shrink-0 group"
@@ -39,23 +37,6 @@
         </span>
         <span class="text-[11px] sm:text-xs font-bold whitespace-nowrap transition" :class="selectedCategory === 'all' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
           Todos
-        </span>
-      </button>
-
-      <button
-        @click="selectedCategory = 'featured'"
-        class="flex flex-col items-center gap-1.5 flex-shrink-0 group"
-      >
-        <span
-          class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center border transition transform active:scale-95"
-          :class="selectedCategory === 'featured' ? 'bg-[#FFC000] text-black border-[#FFC000] shadow-lg shadow-yellow-500/25' : 'bg-[#1c1e24] text-gray-300 border-[#2b2f3a] hover:border-[#FFC000]/50 hover:text-white'"
-        >
-          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l2.5 5.5L20 9.5l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1z" />
-          </svg>
-        </span>
-        <span class="text-[11px] sm:text-xs font-bold whitespace-nowrap transition" :class="selectedCategory === 'featured' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
-          Destaques
         </span>
       </button>
 
@@ -92,6 +73,7 @@
           Pragmatic
         </span>
       </button>
+      </div>
     </div>
 
     <!-- Featured Section: Fortune & Populares -->
