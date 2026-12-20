@@ -4,8 +4,9 @@
     
     <!-- Floating Minimal Back Bubble (Discreto, no topo esquerdo, para permitir sair do jogo sem atrapalhar a interface) -->
     <button
-      @click="exitGame"
-      class="absolute top-2 left-2 z-50 w-8 h-8 rounded-full bg-black/60 hover:bg-black/90 text-white/80 hover:text-white flex items-center justify-center text-sm font-black backdrop-blur-sm border border-white/10 transition active:scale-90"
+      type="button"
+      @click.stop="exitGame"
+      class="absolute top-2 left-2 z-[60] w-8 h-8 rounded-full bg-black/60 hover:bg-black/90 text-white/80 hover:text-white flex items-center justify-center text-sm font-black backdrop-blur-sm border border-white/10 transition active:scale-90"
       title="Voltar ao Cassino"
     >
       ✕
@@ -129,15 +130,19 @@ async function loadRealGame() {
   }
 }
 
-async function exitGame() {
-  // Não bloqueia a saída do jogo aguardando a atualização do perfil
+function exitGame() {
+  // Atualiza o saldo em segundo plano, sem bloquear a saída
   auth.fetchProfile().catch(() => {});
+  // Sai do fullscreen sem aguardar a promise (ela pode não resolver em alguns navegadores)
   try {
-    if (document.fullscreenElement) {
-      await document.exitFullscreen();
+    if (document.fullscreenElement && document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
     }
   } catch (e) {}
-  router.push('/');
+  // Navega imediatamente de volta ao início
+  router.push('/').catch(() => {
+    window.location.href = '/';
+  });
 }
 
 onMounted(async () => {
