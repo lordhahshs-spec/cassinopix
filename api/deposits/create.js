@@ -80,7 +80,14 @@ export default async function handler(req, res) {
 
     if (insErr || !depositRow) {
       console.error('[GladePay deposit insert error]:', insErr);
-      return res.status(500).json({ status: false, error: 'Não foi possível registrar o depósito.' });
+      return res.status(500).json({
+        status: false,
+        code: 'DEPOSIT_INSERT_FAILED',
+        error: 'Não foi possível registrar o depósito.',
+        detail: insErr?.message || 'insert não retornou registro',
+        dbCode: insErr?.code || null,
+        dbHint: insErr?.hint || null,
+      });
     }
 
     // 5. URL de callback do webhook (sempre HTTPS)

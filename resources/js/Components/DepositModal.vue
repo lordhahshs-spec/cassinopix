@@ -254,7 +254,9 @@ async function generatePix() {
     pixData.value = res.data.deposit;
     startPolling();
   } catch (err) {
-    errorMsg.value = err.response?.data?.error || err.message || 'Erro ao gerar o PIX. Tente novamente.';
+    const data = err.response?.data;
+    const baseMsg = data?.error || err.message || 'Erro ao gerar o PIX. Tente novamente.';
+    errorMsg.value = data?.detail ? `${baseMsg} (${data.detail})` : baseMsg;
   } finally {
     creating.value = false;
   }
