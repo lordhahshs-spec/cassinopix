@@ -12,38 +12,6 @@
         </router-link>
       </div>
 
-      <!-- Quick Nav Links (Desktop) -->
-      <nav class="hidden md:flex items-center gap-1 bg-[#1a1c22] p-1 rounded-xl border border-[#262830]">
-        <router-link
-          to="/"
-          class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition"
-          :class="$route.path === '/' ? 'bg-[#FFC000] text-black shadow' : 'text-gray-300 hover:text-white hover:bg-white/5'"
-        >
-          Início
-        </router-link>
-        <router-link
-          to="/casino"
-          class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition"
-          :class="$route.path === '/casino' ? 'bg-[#FFC000] text-black shadow' : 'text-gray-300 hover:text-white hover:bg-white/5'"
-        >
-          Cassino
-        </router-link>
-        <router-link
-          to="/promotions"
-          class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5"
-          :class="$route.path === '/promotions' ? 'bg-[#FFC000] text-black shadow' : 'text-gray-300 hover:text-white hover:bg-white/5'"
-        >
-          <span>🔥</span> Promoções
-        </router-link>
-        <router-link
-          to="/vip"
-          class="px-3.5 py-1.5 rounded-lg text-sm font-semibold transition flex items-center gap-1.5"
-          :class="$route.path === '/vip' ? 'bg-[#FFC000] text-black shadow' : 'text-gray-300 hover:text-white hover:bg-white/5'"
-        >
-          <span>👑</span> VIP
-        </router-link>
-      </nav>
-
       <!-- Right side: Auth / Balance Actions -->
       <div class="flex items-center gap-1.5 sm:gap-2.5">
         <template v-if="auth.isAuthenticated">

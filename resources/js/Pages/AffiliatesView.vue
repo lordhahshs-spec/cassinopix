@@ -3,7 +3,7 @@
     <!-- Affiliates Hero -->
     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-950 via-[#10291f] to-[#0c1e17] border border-emerald-500/20 p-8 text-center space-y-3">
       <span class="inline-block px-3 py-1 rounded-full text-xs font-black bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 uppercase tracking-wider">
-        🤝 INDIQUE E GANHE
+        INDIQUE E GANHE
       </span>
       <h2 class="text-3xl sm:text-4xl font-black text-white">Programa de Afiliados RevShare</h2>
       <p class="text-xs sm:text-sm text-gray-300 max-w-xl mx-auto">

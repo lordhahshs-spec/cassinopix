@@ -3,7 +3,7 @@
     <!-- Header Hero -->
     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-purple-950 via-[#27103a] to-[#1a0c29] border border-purple-500/20 p-8 text-center space-y-3">
       <span class="inline-block px-3 py-1 rounded-full text-xs font-black bg-purple-500/20 text-purple-300 border border-purple-500/30 uppercase tracking-wider">
-        🎁 ROLETA DIÁRIA & GIROS GRÁTIS
+        ROLETA DIÁRIA & GIROS GRÁTIS
       </span>
       <h2 class="text-3xl sm:text-4xl font-black text-white">Roleta Premiada do PIX</h2>
       <p class="text-xs sm:text-sm text-gray-300 max-w-xl mx-auto">
@@ -67,7 +67,6 @@
     <!-- Promotions Cards Grid -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-6 space-y-3">
-        <span class="text-2xl">🔥</span>
         <h3 class="text-lg font-bold text-white">Bônus de Boas-Vindas 100%</h3>
         <p class="text-xs text-gray-400 leading-relaxed">
           Dobre seu primeiro depósito via PIX a partir de R$ 10,00 e desbloqueie saldo promocional imediatamente para apostar.
@@ -81,7 +80,6 @@
       </div>
 
       <div class="bg-[#181a20] border border-[#2b2f3a] rounded-2xl p-6 space-y-3">
-        <span class="text-2xl">🤝</span>
         <h3 class="text-lg font-bold text-white">Comissão de Afiliados RevShare</h3>
         <p class="text-xs text-gray-400 leading-relaxed">
           Compartilhe seu link exclusivo com amigos e ganhe uma porcentagem de todas as movimentações dos seus indicados.

@@ -8,7 +8,6 @@
       <!-- Header -->
       <div class="p-4 border-b border-[#2b2f3a] bg-[#14151a] flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <span class="text-xl">⚡</span>
           <h3 class="font-bold text-white text-base">Depósito Rápido via PIX</h3>
         </div>
         <button @click="auth.closeDepositModal" class="text-gray-400 hover:text-white px-2 py-1 text-lg">
@@ -50,7 +49,6 @@
 
           <!-- Bonus Alert -->
           <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex items-center gap-3">
-            <span class="text-2xl">🎁</span>
             <div class="text-xs">
               <p class="font-bold text-emerald-400">Bônus de 100% ativo!</p>
               <p class="text-gray-300">Você receberá R$ {{ (amount * 2).toFixed(2) }} de saldo na banca.</p>
@@ -80,7 +78,6 @@
           <!-- Fake QR display -->
           <div class="w-48 h-48 mx-auto bg-white p-3 rounded-2xl flex items-center justify-center shadow-lg">
             <div class="text-black text-center p-2 border-2 border-black border-dashed rounded-lg">
-              <span class="text-4xl block mb-1">📱</span>
               <span class="text-[10px] font-mono font-bold block">PAGAMENTO PIX</span>
               <span class="text-[9px] text-gray-500 block">PlayCassino Intermediadora</span>
             </div>

@@ -33,7 +33,6 @@
 
       <!-- Compact Error Modal se falhar conexão -->
       <div v-else-if="errorMessage" class="flex flex-col items-center justify-center space-y-3 z-10 p-6 text-center max-w-xs bg-[#181a20]/95 border border-[#2b2f3a] rounded-2xl shadow-2xl">
-        <div class="text-3xl">⚠️</div>
         <p class="text-xs text-gray-200">{{ errorMessage }}</p>
         <div class="flex items-center gap-2 pt-2">
           <button

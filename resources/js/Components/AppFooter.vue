@@ -11,21 +11,6 @@
           </div>
         </div>
 
-        <!-- Badges -->
-        <div class="flex items-center gap-4">
-          <div class="flex items-center gap-1.5 bg-[#171920] px-3 py-1.5 rounded-lg border border-[#232733]">
-            <span class="text-base">🔒</span>
-            <span class="text-[11px] font-bold text-gray-300">SSL 256-Bit</span>
-          </div>
-          <div class="flex items-center gap-1.5 bg-[#171920] px-3 py-1.5 rounded-lg border border-[#232733]">
-            <span class="text-base">⚡</span>
-            <span class="text-[11px] font-bold text-gray-300">PIX Instantâneo</span>
-          </div>
-          <div class="flex items-center gap-1.5 bg-[#171920] px-3 py-1.5 rounded-lg border border-[#232733]">
-            <span class="text-base">🔞</span>
-            <span class="text-[11px] font-bold text-gray-300">+18 Anos</span>
-          </div>
-        </div>
       </div>
 
       <!-- Links Grid -->

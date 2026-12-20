@@ -4,7 +4,7 @@
     <div class="bg-[#181a20] p-6 rounded-2xl border border-[#262832] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
       <div>
         <h2 class="text-2xl font-black text-white flex items-center gap-2">
-          <span>🎰</span> Lobby de Jogos
+          Lobby de Jogos
         </h2>
         <p class="text-xs text-gray-400 mt-1">Explore todos os slots e provedores oficiais da PlayCassino.</p>
       </div>
@@ -12,7 +12,9 @@
       <!-- Search & Filters -->
       <div class="flex items-center gap-3 w-full md:w-auto">
         <div class="relative flex-1 md:w-64">
-          <span class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+          <svg class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+          </svg>
           <input
             v-model="search"
             type="text"
@@ -59,7 +61,6 @@
 
     <!-- Empty State -->
     <div v-else class="text-center py-16 bg-[#181a20] rounded-2xl border border-[#262832]">
-      <span class="text-4xl block mb-2">🔎</span>
       <h3 class="text-lg font-bold text-white">Nenhum jogo encontrado</h3>
       <p class="text-xs text-gray-400 mt-1">Tente pesquisar por outro nome ou selecionar outro provedor.</p>
     </div>

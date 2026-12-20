@@ -34,7 +34,6 @@
             class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-sm transition"
             :class="$route.path === '/' ? 'bg-[#FFC000] text-black font-bold' : 'text-gray-300 hover:text-white hover:bg-[#1a1c22]'"
           >
-            <span class="text-lg">🏠</span>
             <span>Início</span>
           </router-link>
 
@@ -44,7 +43,6 @@
             class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-sm transition"
             :class="$route.path === '/casino' ? 'bg-[#FFC000] text-black font-bold' : 'text-gray-300 hover:text-white hover:bg-[#1a1c22]'"
           >
-            <span class="text-lg">🎰</span>
             <span>Todos os Jogos</span>
           </router-link>
 
@@ -54,7 +52,6 @@
             class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-sm transition"
             :class="$route.path === '/promotions' ? 'bg-[#FFC000] text-black font-bold' : 'text-gray-300 hover:text-white hover:bg-[#1a1c22]'"
           >
-            <span class="text-lg">🎁</span>
             <span>Roleta e Bônus</span>
           </router-link>
 
@@ -64,7 +61,6 @@
             class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-sm transition"
             :class="$route.path === '/vip' ? 'bg-[#FFC000] text-black font-bold' : 'text-gray-300 hover:text-white hover:bg-[#1a1c22]'"
           >
-            <span class="text-lg">👑</span>
             <span>Clube VIP</span>
           </router-link>
 
@@ -74,7 +70,6 @@
             class="flex items-center gap-3 px-3 py-2.5 rounded-xl font-semibold text-sm transition"
             :class="$route.path === '/affiliates' ? 'bg-[#FFC000] text-black font-bold' : 'text-gray-300 hover:text-white hover:bg-[#1a1c22]'"
           >
-            <span class="text-lg">🤝</span>
             <span>Indique e Ganhe</span>
           </router-link>
         </div>
@@ -88,7 +83,7 @@
             @click="$emit('close')"
             class="flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-[#1a1c22] transition"
           >
-            <span class="flex items-center gap-2"><span>🐯</span> PG Soft</span>
+            <span class="flex items-center gap-2">PG Soft</span>
             <span class="text-xs bg-[#1f2229] px-2 py-0.5 rounded-md text-[#FFC000]">10</span>
           </router-link>
 
@@ -97,16 +92,13 @@
             @click="$emit('close')"
             class="flex items-center justify-between px-3 py-2 rounded-xl text-sm font-medium text-gray-400 hover:text-white hover:bg-[#1a1c22] transition"
           >
-            <span class="flex items-center gap-2"><span>⚡</span> Pragmatic Play</span>
+            <span class="flex items-center gap-2">Pragmatic Play</span>
             <span class="text-xs bg-[#1f2229] px-2 py-0.5 rounded-md text-[#FFC000]">6</span>
           </router-link>
         </div>
 
         <!-- PIX Deposit Promo Card -->
         <div class="p-3.5 rounded-2xl bg-gradient-to-br from-[#1e231d] to-[#141b16] border border-emerald-500/20 text-center">
-          <div class="w-10 h-10 mx-auto mb-2 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-400 font-bold">
-            ⚡
-          </div>
           <h4 class="text-xs font-bold text-white mb-1">Depósitos via PIX</h4>
           <p class="text-[11px] text-gray-400 mb-3">Saques imediatos 24 horas por dia na sua conta.</p>
           <button

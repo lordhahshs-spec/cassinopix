@@ -10,28 +10,28 @@
         class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
         :class="selectedCategory === 'all' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
       >
-        <span>🔥</span> <span>Todos os Jogos</span>
+        <span>Todos os Jogos</span>
       </button>
       <button
         @click="selectedCategory = 'featured'"
         class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
         :class="selectedCategory === 'featured' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
       >
-        <span>⭐</span> <span>Destaques</span>
+        <span>Destaques</span>
       </button>
       <button
         @click="selectedCategory = 'pgsoft'"
         class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
         :class="selectedCategory === 'pgsoft' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
       >
-        <span>🐯</span> <span>PG Soft Slots</span>
+        <span>PG Soft Slots</span>
       </button>
       <button
         @click="selectedCategory = 'pragmatic'"
         class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
         :class="selectedCategory === 'pragmatic' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
       >
-        <span>⚡</span> <span>Pragmatic Play</span>
+        <span>Pragmatic Play</span>
       </button>
     </div>
 
@@ -39,7 +39,9 @@
     <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#181a20] p-2.5 sm:p-3 rounded-2xl border border-[#262832]">
       <!-- Search Input -->
       <div class="relative w-full sm:w-80">
-        <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">🔍</span>
+        <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M11 19a8 8 0 100-16 8 8 0 000 16z" />
+        </svg>
         <input
           v-model="searchQuery"
           type="text"
@@ -57,7 +59,6 @@
     <section v-if="selectedCategory === 'all' || selectedCategory === 'featured'">
       <div class="flex items-center justify-between mb-3 sm:mb-4">
         <div class="flex items-center gap-2">
-          <span class="text-lg sm:text-xl">⭐</span>
           <h3 class="text-base sm:text-lg font-extrabold text-white">Jogos em Alta & Mais Jogados</h3>
         </div>
         <router-link to="/casino" class="text-xs font-bold text-[#FFC000] hover:underline flex items-center gap-1">
@@ -78,7 +79,6 @@
     <section v-if="selectedCategory === 'all' || selectedCategory === 'pgsoft'">
       <div class="flex items-center justify-between mb-3 sm:mb-4">
         <div class="flex items-center gap-2">
-          <span class="text-lg sm:text-xl">🐯</span>
           <h3 class="text-base sm:text-lg font-extrabold text-white">Slots PG Soft (Série Fortune)</h3>
         </div>
         <router-link to="/casino?provider=PGSOFT" class="text-xs font-bold text-[#FFC000] hover:underline flex items-center gap-1">
@@ -99,7 +99,6 @@
     <section v-if="selectedCategory === 'all' || selectedCategory === 'pragmatic'">
       <div class="flex items-center justify-between mb-3 sm:mb-4">
         <div class="flex items-center gap-2">
-          <span class="text-lg sm:text-xl">⚡</span>
           <h3 class="text-base sm:text-lg font-extrabold text-white">Pragmatic Play</h3>
         </div>
         <router-link to="/casino?provider=PRAGMATICGS" class="text-xs font-bold text-[#FFC000] hover:underline flex items-center gap-1">
