@@ -27,7 +27,10 @@ function markSeenLocally(uid) {
   } catch (e) {}
 }
 
-let impressionInFlight = false;
+// Token de carga: invalida respostas em voo quando o usuário muda (ou no reset).
+let loadToken = 0;
+// Guard de impressão por usuário: nunca bloqueia o registro de outra conta.
+let impressionInFlightFor = null;
 
 export const usePromoStore = defineStore('promo', {
   state: () => ({
@@ -53,8 +56,14 @@ export const usePromoStore = defineStore('promo', {
     async refresh() {
       if (this.loading) return false;
       this.loading = true;
+      const token = ++loadToken;
+
       try {
         const res = await fetchPromoState();
+
+        // Resposta obsoleta (troca de usuário / nova consulta / reset): descarta.
+        if (token !== loadToken) return false;
+
         if (res && res.status === true) {
           this.data = res;
           this.loaded = true;
@@ -67,17 +76,34 @@ export const usePromoStore = defineStore('promo', {
         if (!this.data) this.loaded = true;
         return false;
       } catch (e) {
+        if (token !== loadToken) return false;
         this.errorCode = 'UNEXPECTED_ERROR';
         this.error = 'Não foi possível carregar a promoção agora.';
         if (!this.data) this.loaded = true;
         return false;
       } finally {
-        this.loading = false;
+        if (token === loadToken) this.loading = false;
       }
     },
 
     async init(uid) {
-      if (uid) this.currentUserId = uid;
+      const nextUid = uid || null;
+
+      if (nextUid && nextUid !== this.currentUserId) {
+        // Troca de conta: descarta QUALQUER dado/elegibilidade da conta anterior,
+        // invalida requisições em andamento e reinicia o carregamento.
+        loadToken++;
+        this.loaded = false;
+        this.loading = false;
+        this.data = null;
+        this.error = null;
+        this.errorCode = null;
+        this.isOpen = false;
+        this.currentUserId = nextUid;
+      } else if (nextUid && !this.currentUserId) {
+        this.currentUserId = nextUid;
+      }
+
       if (!this.loaded || !this.data) {
         await this.refresh();
       }
@@ -114,14 +140,17 @@ export const usePromoStore = defineStore('promo', {
     },
 
     recordImpression() {
-      if (impressionInFlight) return;
-      impressionInFlight = true;
+      const uid = this.currentUserId || 'anon';
+      if (impressionInFlightFor === uid) return;
+      impressionInFlightFor = uid;
       trackPromoEvent('shown').finally(() => {
-        impressionInFlight = false;
+        if (impressionInFlightFor === uid) impressionInFlightFor = null;
       });
     },
 
     reset() {
+      // Invalida requisições em andamento antes de limpar o estado.
+      loadToken++;
       this.loaded = false;
       this.loading = false;
       this.data = null;
