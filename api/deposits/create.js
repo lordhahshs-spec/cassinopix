@@ -11,6 +11,21 @@ import {
 const MIN_DEPOSIT = 10;
 const MAX_DEPOSIT = 10000;
 
+// Insere o depósito. Se o runtime não conseguir retornar a linha (permissão de SELECT no retorno),
+// tenta o insert simples (sem representation) para não bloquear a cobrança.
+async function insertDepositRow(row) {
+  const { data, error } = await supabaseAdmin.from('deposits').insert(row).select().single();
+  if (!error && data) return { data, error: null };
+
+  if (error?.code === '42501' || /permission denied/i.test(String(error?.message || ''))) {
+    const { error: plainErr } = await supabaseAdmin.from('deposits').insert(row);
+    if (!plainErr) return { data: { ...row, id: null }, error: null };
+    return { data: null, error: plainErr };
+  }
+
+  return { data: null, error };
+}
+
 export default async function handler(req, res) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
@@ -66,25 +81,28 @@ export default async function handler(req, res) {
     // 4. Criar a referência única e registrar o depósito pendente vinculado ao usuário
     const reference = `dep_${crypto.randomUUID().replace(/-/g, '')}`;
 
-    const { data: depositRow, error: insErr } = await supabaseAdmin
-      .from('deposits')
-      .insert({
-        user_id: profile.id,
-        amount: amountValue,
-        status: 'pending',
-        gateway: 'gladepay',
-        transaction_id: reference,
-      })
-      .select()
-      .single();
+    const { data: depositRow, error: insErr } = await insertDepositRow({
+      user_id: profile.id,
+      amount: amountValue,
+      status: 'pending',
+      gateway: 'gladepay',
+      transaction_id: reference,
+    });
 
     if (insErr || !depositRow) {
       console.error('[GladePay deposit insert error]:', insErr);
+      const dbMsg = String(insErr?.message || 'insert não retornou registro');
+      let hint = '';
+      if (/Could not find the '.*' column/i.test(dbMsg) || /column ".*" .*does not exist/i.test(dbMsg)) {
+        hint = ' Aplique as migrations supabase/migrations/20261217_full_supabase_wallet_setup.sql e 20261220_gladepay_deposits.sql no Supabase.';
+      } else if (insErr?.code === '42501' || /permission denied/i.test(dbMsg) || /row-level security/i.test(dbMsg)) {
+        hint = ' Verifique grants/RLS da tabela deposits (migration 20261217) e se SUPABASE_SERVICE_ROLE_KEY está configurada no servidor.';
+      }
       return res.status(500).json({
         status: false,
         code: 'DEPOSIT_INSERT_FAILED',
-        error: 'Não foi possível registrar o depósito.',
-        detail: insErr?.message || 'insert não retornou registro',
+        error: `Não foi possível registrar o depósito: ${dbMsg}.${hint}`,
+        detail: dbMsg,
         dbCode: insErr?.code || null,
         dbHint: insErr?.hint || null,
       });
