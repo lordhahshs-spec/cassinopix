@@ -1,42 +1,10 @@
 <template>
-  <div class="space-y-6 sm:space-y-8 lg:space-y-10">
+  <div class="space-y-4 sm:space-y-5 lg:space-y-6">
     <!-- Hero Carrossel -->
     <AppCarousel />
 
-    <!-- Category Pills / Filter -->
-    <div class="flex items-center gap-2 overflow-x-auto pb-1 sm:pb-2 scrollbar-none -mx-1 px-1">
-      <button
-        @click="selectedCategory = 'all'"
-        class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
-        :class="selectedCategory === 'all' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
-      >
-        <span>Todos os Jogos</span>
-      </button>
-      <button
-        @click="selectedCategory = 'featured'"
-        class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
-        :class="selectedCategory === 'featured' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
-      >
-        <span>Destaques</span>
-      </button>
-      <button
-        @click="selectedCategory = 'pgsoft'"
-        class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
-        :class="selectedCategory === 'pgsoft' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
-      >
-        <span>PG Soft Slots</span>
-      </button>
-      <button
-        @click="selectedCategory = 'pragmatic'"
-        class="px-3.5 sm:px-4 py-2 rounded-xl text-xs font-bold whitespace-nowrap transition transform active:scale-95 flex items-center gap-1.5"
-        :class="selectedCategory === 'pragmatic' ? 'bg-[#FFC000] text-black shadow-lg shadow-yellow-500/20' : 'bg-[#1c1e24] text-gray-300 hover:text-white hover:bg-[#252831]'"
-      >
-        <span>Pragmatic Play</span>
-      </button>
-    </div>
-
-    <!-- Search and Provider Filter Row -->
-    <div class="flex flex-col sm:flex-row items-center justify-between gap-3 bg-[#181a20] p-2.5 sm:p-3 rounded-2xl border border-[#262832]">
+    <!-- Search Row -->
+    <div class="flex flex-col sm:flex-row items-center justify-between gap-2.5 bg-[#181a20] p-2.5 sm:p-3 rounded-2xl border border-[#262832]">
       <!-- Search Input -->
       <div class="relative w-full sm:w-80">
         <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -55,9 +23,80 @@
       </div>
     </div>
 
+    <!-- Categorias Circulares -->
+    <div class="flex items-start gap-3 sm:gap-4 overflow-x-auto pb-1 scrollbar-none -mx-1 px-1">
+      <button
+        @click="selectedCategory = 'all'"
+        class="flex flex-col items-center gap-1.5 flex-shrink-0 group"
+      >
+        <span
+          class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center border transition transform active:scale-95"
+          :class="selectedCategory === 'all' ? 'bg-[#FFC000] text-black border-[#FFC000] shadow-lg shadow-yellow-500/25' : 'bg-[#1c1e24] text-gray-300 border-[#2b2f3a] hover:border-[#FFC000]/50 hover:text-white'"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" />
+          </svg>
+        </span>
+        <span class="text-[11px] sm:text-xs font-bold whitespace-nowrap transition" :class="selectedCategory === 'all' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
+          Todos
+        </span>
+      </button>
+
+      <button
+        @click="selectedCategory = 'featured'"
+        class="flex flex-col items-center gap-1.5 flex-shrink-0 group"
+      >
+        <span
+          class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center border transition transform active:scale-95"
+          :class="selectedCategory === 'featured' ? 'bg-[#FFC000] text-black border-[#FFC000] shadow-lg shadow-yellow-500/25' : 'bg-[#1c1e24] text-gray-300 border-[#2b2f3a] hover:border-[#FFC000]/50 hover:text-white'"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l2.5 5.5L20 9.5l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1z" />
+          </svg>
+        </span>
+        <span class="text-[11px] sm:text-xs font-bold whitespace-nowrap transition" :class="selectedCategory === 'featured' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
+          Destaques
+        </span>
+      </button>
+
+      <button
+        @click="selectedCategory = 'pgsoft'"
+        class="flex flex-col items-center gap-1.5 flex-shrink-0 group"
+      >
+        <span
+          class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center border transition transform active:scale-95"
+          :class="selectedCategory === 'pgsoft' ? 'bg-[#FFC000] text-black border-[#FFC000] shadow-lg shadow-yellow-500/25' : 'bg-[#1c1e24] text-gray-300 border-[#2b2f3a] hover:border-[#FFC000]/50 hover:text-white'"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 6h10a5 5 0 015 5v2a4 4 0 01-7 3l-1-1H10l-1 1a4 4 0 01-7-3v-2a5 5 0 015-5zM8 12h4M10 10v4M15.5 11h.01M17.5 13h.01" />
+          </svg>
+        </span>
+        <span class="text-[11px] sm:text-xs font-bold whitespace-nowrap transition" :class="selectedCategory === 'pgsoft' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
+          PG Soft
+        </span>
+      </button>
+
+      <button
+        @click="selectedCategory = 'pragmatic'"
+        class="flex flex-col items-center gap-1.5 flex-shrink-0 group"
+      >
+        <span
+          class="w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center border transition transform active:scale-95"
+          :class="selectedCategory === 'pragmatic' ? 'bg-[#FFC000] text-black border-[#FFC000] shadow-lg shadow-yellow-500/25' : 'bg-[#1c1e24] text-gray-300 border-[#2b2f3a] hover:border-[#FFC000]/50 hover:text-white'"
+        >
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 2L4 14h7l-1 8 9-12h-7z" />
+          </svg>
+        </span>
+        <span class="text-[11px] sm:text-xs font-bold whitespace-nowrap transition" :class="selectedCategory === 'pragmatic' ? 'text-[#FFC000]' : 'text-gray-400 group-hover:text-white'">
+          Pragmatic
+        </span>
+      </button>
+    </div>
+
     <!-- Featured Section: Fortune & Populares -->
     <section v-if="selectedCategory === 'all' || selectedCategory === 'featured'">
-      <div class="flex items-center justify-between mb-3 sm:mb-4">
+      <div class="flex items-center justify-between mb-2 sm:mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base sm:text-lg font-extrabold text-white">Jogos em Alta & Mais Jogados</h3>
         </div>
@@ -66,7 +105,7 @@
         </router-link>
       </div>
 
-      <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3.5 md:gap-4">
+      <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3 md:gap-3.5">
         <GameCard
           v-for="game in featuredGames"
           :key="game.id"
@@ -77,7 +116,7 @@
 
     <!-- PG Soft Slots -->
     <section v-if="selectedCategory === 'all' || selectedCategory === 'pgsoft'">
-      <div class="flex items-center justify-between mb-3 sm:mb-4">
+      <div class="flex items-center justify-between mb-2 sm:mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base sm:text-lg font-extrabold text-white">Slots PG Soft (Série Fortune)</h3>
         </div>
@@ -86,7 +125,7 @@
         </router-link>
       </div>
 
-      <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3.5 md:gap-4">
+      <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3 md:gap-3.5">
         <GameCard
           v-for="game in pgGames"
           :key="game.id"
@@ -97,7 +136,7 @@
 
     <!-- Pragmatic Play -->
     <section v-if="selectedCategory === 'all' || selectedCategory === 'pragmatic'">
-      <div class="flex items-center justify-between mb-3 sm:mb-4">
+      <div class="flex items-center justify-between mb-2 sm:mb-3">
         <div class="flex items-center gap-2">
           <h3 class="text-base sm:text-lg font-extrabold text-white">Pragmatic Play</h3>
         </div>
@@ -106,7 +145,7 @@
         </router-link>
       </div>
 
-      <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3.5 md:gap-4">
+      <div class="grid grid-cols-2 xs:grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 gap-2.5 sm:gap-3 md:gap-3.5">
         <GameCard
           v-for="game in pragmaticGames"
           :key="game.id"
@@ -116,7 +155,7 @@
     </section>
 
     <!-- Promo Banner Box -->
-    <div class="rounded-2xl bg-gradient-to-r from-emerald-950 via-[#10291f] to-[#0c1e17] border border-emerald-500/20 p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 shadow-xl">
+    <div class="rounded-2xl bg-gradient-to-r from-emerald-950 via-[#10291f] to-[#0c1e17] border border-emerald-500/20 p-5 sm:p-7 flex flex-col md:flex-row items-center justify-between gap-4 sm:gap-6 shadow-xl">
       <div class="space-y-2 text-center md:text-left">
         <span class="text-xs font-black uppercase tracking-wider text-emerald-400 bg-emerald-500/10 px-3 py-1 rounded-full">
           PIX RÁPIDO & GARANTIDO

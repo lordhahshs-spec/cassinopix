@@ -11,7 +11,7 @@
       <!-- Main Content Area -->
       <div class="flex-1 max-w-7xl w-full mx-auto pb-20 md:pb-6">
         <!-- Page View Router -->
-        <main class="flex-1 px-3 sm:px-6 lg:px-8 py-3 sm:py-6 lg:py-8 min-w-0">
+        <main class="flex-1 px-3 sm:px-6 lg:px-8 py-3 sm:py-4 lg:py-5 min-w-0">
           <router-view />
         </main>
       </div>

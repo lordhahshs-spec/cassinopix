@@ -40,3 +40,12 @@ body {
 ::-webkit-scrollbar-thumb:hover {
   background: #FFC000;
 }
+
+/* Hide scrollbar for horizontal carousels / category rows */
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
+}
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

@@ -1,7 +1,7 @@
 <template>
-  <div class="space-y-6">
+  <div class="space-y-4 sm:space-y-5">
     <!-- Header Title -->
-    <div class="bg-[#181a20] p-6 rounded-2xl border border-[#262832] flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <div class="bg-[#181a20] p-5 sm:p-6 rounded-2xl border border-[#262832] flex flex-col md:flex-row items-start md:items-center justify-between gap-3 sm:gap-4">
       <div>
         <h2 class="text-2xl font-black text-white flex items-center gap-2">
           Lobby de Jogos

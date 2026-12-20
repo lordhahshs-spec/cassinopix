@@ -1,5 +1,5 @@
 <template>
-  <footer class="bg-[#0e0f12] border-t border-[#1d1f27] mt-16 text-gray-400 text-xs">
+  <footer class="bg-[#0e0f12] border-t border-[#1d1f27] mt-8 sm:mt-10 text-gray-400 text-xs">
     <div class="max-w-7xl mx-auto px-4 py-12 space-y-8">
       <!-- Top: Brand & summary -->
       <div class="flex flex-col md:flex-row items-center justify-between gap-6 pb-8 border-b border-[#1d1f27]">
