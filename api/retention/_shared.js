@@ -2,11 +2,19 @@ import { supabaseAdmin } from '../_lib.js';
 
 // ---------------------------------------------------------------------------
 // Helpers compartilhados do módulo de retenção (bônus diário / roleta)
-// Nenhuma função aqui confia em dados do navegador: o usuário é sempre
-// resolvido a partir do JWT (resolvePlayerProfile) e as regras vivem no banco.
+//
+// SEGURANÇA:
+//  - Autenticação EXCLUSIVA por JWT válido do Supabase Auth (resolveRetentionPlayer).
+//    O token fixo 'supreme-token' é rejeitado aqui — não existe sessão de admin
+//    no sistema de recompensas.
+//  - Todas as operações usam a SERVICE ROLE KEY. Se ela não existir no ambiente,
+//    as funções retornam erro controlado (503) em vez de cair no fallback de
+//    chave pública do supabaseAdmin (api/_lib.js).
+//  - Nada de dados do cliente é usado como identidade: o id vem do JWT.
 // ---------------------------------------------------------------------------
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const JWT_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
 export function isUuid(value) {
   return UUID_RE.test(String(value || ''));
@@ -44,6 +52,87 @@ export function toMs(value) {
   return Number.isNaN(t) ? null : t;
 }
 
+// ---------------------------------------------------------------------------
+// SERVICE ROLE — sem ela, nenhuma operação administrativa é executada.
+// ---------------------------------------------------------------------------
+export function hasServiceRoleKey() {
+  return String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim().length > 0;
+}
+
+/**
+ * Resolve o jogador autenticado EXCLUSIVAMENTE pelo JWT do Supabase Auth.
+ * Retorna { profileId, profile } ou { error, status, code }.
+ * Nunca aceita 'supreme-token', nunca aceita user_id do cliente.
+ */
+export async function resolveRetentionPlayer(req) {
+  if (!hasServiceRoleKey()) {
+    console.error('[retention] SUPABASE_SERVICE_ROLE_KEY ausente: operação administrativa bloqueada.');
+    return {
+      error: 'Serviço de recompensas indisponível no momento.',
+      status: 503,
+      code: 'RETENTION_SERVICE_UNAVAILABLE',
+    };
+  }
+
+  const authHeader = req.headers?.authorization || '';
+  const token = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+
+  if (!token) {
+    return { error: 'Não autorizado: faça login para continuar.', status: 401, code: 'NO_TOKEN' };
+  }
+
+  // Sessões administrativas fixas ('supreme-token') NÃO são aceitas aqui.
+  if (token === 'supreme-token') {
+    return {
+      error: 'Sessão administrativa não é aceita nas recompensas. Entre com sua conta de jogador.',
+      status: 401,
+      code: 'ADMIN_TOKEN_NOT_ALLOWED',
+    };
+  }
+
+  if (!JWT_RE.test(token)) {
+    return { error: 'Sessão inválida. Faça login novamente.', status: 401, code: 'INVALID_TOKEN' };
+  }
+
+  let user = null;
+  try {
+    const { data: authData, error: authErr } = await supabaseAdmin.auth.getUser(token);
+    if (authErr || !authData?.user) {
+      return { error: 'Sessão inválida. Faça login novamente.', status: 401, code: 'INVALID_SESSION' };
+    }
+    user = authData.user;
+  } catch (err) {
+    console.error('[retention] erro ao validar JWT:', err?.message || err);
+    return { error: 'Não foi possível validar sua sessão agora.', status: 503, code: 'AUTH_UNAVAILABLE' };
+  }
+
+  const profileId = String(user.id || '');
+  if (!isUuid(profileId)) {
+    return { error: 'Sessão inválida. Faça login novamente.', status: 401, code: 'INVALID_SESSION' };
+  }
+
+  const { data: profile, error: profErr } = await supabaseAdmin
+    .from('profiles')
+    .select('id, bonus_balance, is_banned')
+    .eq('id', profileId)
+    .maybeSingle();
+
+  if (profErr) {
+    console.error('[retention] erro ao carregar perfil:', profErr.message);
+    return { error: 'Não foi possível validar seu perfil agora.', status: 503, code: 'PROFILE_UNAVAILABLE' };
+  }
+
+  if (!profile) {
+    return { error: 'Perfil do jogador não encontrado.', status: 404, code: 'PROFILE_NOT_FOUND' };
+  }
+
+  if (profile.is_banned) {
+    return { error: 'Conta suspensa.', status: 403, code: 'BANNED' };
+  }
+
+  return { profileId: profile.id, profile };
+}
+
 const DEFAULT_SETTINGS = {
   daily_bonus_enabled: true,
   daily_bonus_interval_hours: 24,
@@ -76,17 +165,19 @@ export async function loadDailyBonusDays() {
   }));
 }
 
-// Extrai somente o ID do perfil autenticado (nunca de parâmetro do cliente)
-export function resolveProfileId(resolved) {
-  const id = resolved?.profile?.id || null;
-  if (!id) return null;
-  return isUuid(id) ? id : null;
-}
-
 /**
- * Monta o estado completo do bônus diário para o usuário autenticado.
- * Todas as decisões (dia atual, disponibilidade, reset por tolerância)
- * são calculadas no servidor a partir do relógio do banco/servidor.
+ * Estado completo do bônus diário do usuário autenticado.
+ *
+ * Regras (idênticas às da RPC claim_daily_bonus no banco):
+ *  1. Sem histórico  -> dia 1 disponível imediatamente.
+ *  2. Após coletar   -> próximo dia libera em last_claim_at + interval_hours (24h).
+ *  3. Tolerância     -> a sequência é mantida até next_available_at + window_hours (24h).
+ *                       Ou seja: ~48h após a última coleta sem voltar => reinicia no dia 1.
+ *  4. Dia com configuração inativa/inexistente => NÃO pode coletar.
+ *
+ * Obs.: os instantes vêm do banco (timestamptz) e o "agora" é o relógio do
+ * servidor (mesma máquina que chama a RPC), com margem de segurança de 2s para
+ * evitar divergência de arredondamento com o NOW() do PostgreSQL.
  */
 export async function buildDailyBonusState(profileId) {
   const settings = await loadRetentionSettings();
@@ -123,35 +214,38 @@ export async function buildDailyBonusState(profileId) {
   const resetOnMiss = settings.daily_bonus_reset_on_miss !== false;
 
   const nowMs = Date.now();
+  const SKEW_MS = 2000; // margem para não divergir do NOW() do banco
   const nextAvailableMs = toMs(state?.next_available_at);
-  const lastClaimMs = toMs(state?.last_claim_at);
 
-  // Momento em que a sequência reinicia por inatividade (next_available + tolerância)
+  // Momento em que a sequência reinicia por inatividade: next_available + tolerância.
+  // Com intervalo 24h e tolerância 24h => ~48h após a última coleta.
   const resetAtMs = nextAvailableMs != null ? nextAvailableMs + windowHours * 3600 * 1000 : null;
 
   let currentDay = state ? Number(state.current_day) || 1 : 1;
   let sequenceReset = false;
 
   if (state && resetOnMiss && resetAtMs != null && nowMs > resetAtMs) {
-    // Passou da janela de tolerância: a sequência volta ao dia 1
     currentDay = 1;
     sequenceReset = true;
   }
   if (currentDay < 1 || currentDay > 7) currentDay = 1;
 
   const dayConfig = days.find((d) => d.day === currentDay) || null;
+  const dayActive = !!(dayConfig && dayConfig.is_active && dayConfig.amount > 0);
 
-  // 1ª coleta (sem estado) está sempre liberada; depois respeita next_available_at
-  const canClaim = enabled && (!state || nextAvailableMs == null || nowMs >= nextAvailableMs);
-  const nextAvailableIso = canClaim ? null : toIso(state.next_available_at);
+  // Liberação: 1ª coleta (sem estado) é imediata; depois respeita next_available_at.
+  const timeReleased = !state || nextAvailableMs == null || nowMs + SKEW_MS >= nextAvailableMs;
+  const canClaim = enabled && dayActive && timeReleased;
+
+  const nextAvailableIso = canClaim ? null : toIso(nextAvailableMs);
 
   return {
     enabled,
     bonus_balance: bonusBalance,
     days: days.filter((d) => d.is_active).map((d) => ({ day: d.day, amount: d.amount })),
     current_day: currentDay,
-    current_amount: dayConfig ? dayConfig.amount : 0,
-    current_day_active: !!(dayConfig && dayConfig.is_active),
+    current_amount: dayActive ? dayConfig.amount : 0,
+    current_day_active: dayActive,
     can_claim: canClaim,
     sequence_reset: sequenceReset,
     next_available_at: nextAvailableIso,

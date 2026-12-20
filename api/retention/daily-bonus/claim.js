@@ -1,11 +1,17 @@
 import crypto from 'node:crypto';
-import { supabaseAdmin, resolvePlayerProfile, parseBody } from '../../_lib.js';
-import { setCors, resolveProfileId, getClientIp, buildDailyBonusState } from '../_shared.js';
+import { supabaseAdmin, parseBody } from '../../_lib.js';
+import {
+  setCors,
+  resolveRetentionPlayer,
+  getClientIp,
+  buildDailyBonusState,
+} from '../_shared.js';
 
 // POST /api/retention/daily-bonus/claim
 // Body opcional: { request_id } (ou header Idempotency-Key)
-// A identidade vem exclusivamente do JWT; o valor e o dia são definidos
-// pelo banco (RPC claim_daily_bonus). Idempotência garantida pelo request_id.
+// Autenticação: EXCLUSIVAMENTE JWT do Supabase Auth (sem 'supreme-token').
+// O valor e o dia são definidos pelo banco (RPC claim_daily_bonus).
+// Idempotência: mesmo request_id devolve a MESMA coleta (nunca credita duas vezes).
 const REQUEST_ID_RE = /^[A-Za-z0-9_-]{8,100}$/;
 
 function resolveRequestId(req, body) {
@@ -17,6 +23,8 @@ function resolveRequestId(req, body) {
   ).trim();
 
   if (raw) return REQUEST_ID_RE.test(raw) ? raw : null;
+  // Sem identificador informado: gera um para esta requisição (o cliente deve
+  // reutilizar o mesmo id ao repetir uma tentativa cujo resultado é desconhecido).
   return crypto.randomUUID();
 }
 
@@ -29,24 +37,23 @@ export default async function handler(req, res) {
   }
 
   try {
-    const resolved = await resolvePlayerProfile(req);
-    if (resolved.error) {
-      return res.status(resolved.status || 401).json({ status: false, error: resolved.error });
+    const player = await resolveRetentionPlayer(req);
+    if (player.error) {
+      return res.status(player.status || 401).json({
+        status: false,
+        code: player.code,
+        error: player.error,
+      });
     }
 
-    const profileId = resolveProfileId(resolved);
-    if (!profileId) {
-      return res.status(404).json({ status: false, error: 'Perfil do jogador não encontrado.' });
-    }
-    if (resolved.profile?.is_banned) {
-      return res.status(403).json({ status: false, error: 'Conta suspensa.' });
-    }
+    const profileId = player.profileId;
 
     const body = parseBody(req);
     const requestId = resolveRequestId(req, body);
     if (!requestId) {
       return res.status(400).json({
         status: false,
+        code: 'INVALID_REQUEST_ID',
         error: 'Identificador de requisição inválido.',
       });
     }
@@ -54,32 +61,52 @@ export default async function handler(req, res) {
     // Qualquer user_id enviado pelo cliente é ignorado propositalmente.
     const ip = getClientIp(req);
 
-    const { data: rpc, error: rpcErr } = await supabaseAdmin.rpc('claim_daily_bonus', {
-      p_user_id: profileId,
-      p_request_id: requestId,
-      p_ip: ip,
-    });
-
-    if (rpcErr) {
-      console.error('[daily-bonus/claim] erro na RPC:', rpcErr);
+    let rpc = null;
+    try {
+      const { data, error } = await supabaseAdmin.rpc('claim_daily_bonus', {
+        p_user_id: profileId,
+        p_request_id: requestId,
+        p_ip: ip,
+      });
+      if (error) throw error;
+      rpc = data;
+    } catch (rpcErr) {
+      console.error('[daily-bonus/claim] erro na RPC:', rpcErr?.message || rpcErr);
       return res.status(503).json({
         status: false,
-        error: 'Não foi possível coletar o bônus agora. Tente novamente em instantes.',
+        code: 'DAILY_BONUS_UNAVAILABLE',
+        error: 'Não foi possível concluir a coleta do bônus agora. Tente novamente.',
       });
     }
 
-    const result = rpc || {};
-    const code = String(result.status || '').toUpperCase();
+    // Resposta da RPC precisa ser um objeto com status conhecido; qualquer
+    // coisa diferente disso é tratada como falha (nunca como coleta concluída).
+    const result = rpc && typeof rpc === 'object' ? rpc : null;
+    const code = result ? String(result.status || '').toUpperCase() : '';
+
+    if (!result || !code) {
+      console.error('[daily-bonus/claim] resposta inesperada da RPC:', rpc);
+      return res.status(502).json({
+        status: false,
+        code: 'DAILY_BONUS_INVALID_RESPONSE',
+        error: 'Não foi possível confirmar a coleta do bônus. Tente novamente.',
+      });
+    }
 
     if (code === 'NOT_AVAILABLE') {
-      const state = await buildDailyBonusState(profileId);
+      let state = null;
+      try {
+        state = await buildDailyBonusState(profileId);
+      } catch (e) {
+        console.error('[daily-bonus/claim] falha ao recalcular estado:', e?.message || e);
+      }
       return res.status(409).json({
         status: false,
         code: 'DAILY_BONUS_NOT_AVAILABLE',
         error: 'A próxima recompensa ainda não está disponível.',
-        day: Number(result.day) || state.current_day,
-        next_available_at: result.next_available_at || state.next_available_at,
-        ...state,
+        day: Number(result.day) || state?.current_day || null,
+        next_available_at: result.next_available_at || state?.next_available_at || null,
+        ...(state || {}),
       });
     }
 
@@ -92,7 +119,7 @@ export default async function handler(req, res) {
     }
 
     if (code === 'BANNED') {
-      return res.status(403).json({ status: false, error: 'Conta suspensa.' });
+      return res.status(403).json({ status: false, code: 'BANNED', error: 'Conta suspensa.' });
     }
 
     if (code === 'NO_CONFIG') {
@@ -104,22 +131,36 @@ export default async function handler(req, res) {
     }
 
     if (code === 'USER_NOT_FOUND') {
-      return res.status(404).json({ status: false, error: 'Perfil do jogador não encontrado.' });
+      return res.status(404).json({
+        status: false,
+        code: 'PROFILE_NOT_FOUND',
+        error: 'Perfil do jogador não encontrado.',
+      });
     }
 
     if (code === 'INVALID_USER' || code === 'INVALID_REQUEST') {
-      return res.status(400).json({ status: false, error: 'Requisição inválida.' });
+      return res.status(400).json({ status: false, code: 'INVALID_REQUEST', error: 'Requisição inválida.' });
     }
 
     if (code !== 'OK') {
-      console.error('[daily-bonus/claim] status inesperado:', result);
+      console.error('[daily-bonus/claim] status inesperado da RPC:', result);
       return res.status(502).json({
         status: false,
+        code: 'DAILY_BONUS_FAILED',
         error: 'Não foi possível concluir a coleta do bônus.',
       });
     }
 
-    const state = await buildDailyBonusState(profileId);
+    // A coleta foi efetivada no banco. A atualização de estado é complementar:
+    // se falhar, o crédito continua válido e o cliente pode consultar /state.
+    let state = null;
+    let stateError = null;
+    try {
+      state = await buildDailyBonusState(profileId);
+    } catch (e) {
+      stateError = 'STATE_REFRESH_FAILED';
+      console.error('[daily-bonus/claim] falha ao recalcular estado:', e?.message || e);
+    }
 
     return res.status(200).json({
       status: true,
@@ -132,12 +173,14 @@ export default async function handler(req, res) {
         next_available_at: result.next_available_at || null,
         claimed_at: result.claimed_at || null,
       },
-      ...state,
+      ...(state || { bonus_balance: null }),
+      ...(stateError ? { state_error: stateError } : {}),
     });
   } catch (err) {
-    console.error('[daily-bonus/claim] erro inesperado:', err);
+    console.error('[daily-bonus/claim] erro inesperado:', err?.message || err);
     return res.status(503).json({
       status: false,
+      code: 'DAILY_BONUS_UNAVAILABLE',
       error: 'Serviço temporariamente indisponível. Tente novamente em instantes.',
     });
   }
