@@ -12,6 +12,12 @@ import { useAuthStore } from '../Stores/auth';
 // localStorage até o servidor dar uma resposta DEFINITIVA. Se a comunicação
 // falhar (rede, timeout, 5xx, indisponibilidade), a próxima tentativa reutiliza
 // o MESMO request_id — o banco devolve o giro já efetivado, sem duplicar prêmio.
+//
+// SEGURANÇA DA PERSISTÊNCIA:
+// A gravação do request_id é confirmada (write + read-back) ANTES de chamar o
+// backend. Se não for possível ler ou persistir o armazenamento, a requisição
+// NÃO é enviada e nenhum novo request_id é gerado enquanto houver dúvida sobre
+// uma tentativa pendente.
 
 const PENDING_KEY = 'pc_roulette_pending_spin';
 const REQUEST_ID_RE = /^[A-Za-z0-9_-]{8,100}$/;
@@ -29,29 +35,56 @@ function newRequestId() {
   return `rl-${Date.now()}-${Math.random().toString(36).slice(2, 12)}`;
 }
 
-function getPendingRequestId() {
+// Lê o request_id pendente de forma explícita:
+//  - ok=false        -> não foi possível LER o armazenamento (não sabemos se há
+//                       tentativa pendente; não devemos gerar outro id).
+//  - ok=true, id=null -> não existe tentativa pendente válida.
+//  - ok=true, id=...  -> existe tentativa pendente a ser reutilizada.
+function readPendingRequestId() {
   try {
     const raw = localStorage.getItem(PENDING_KEY);
-    return raw && REQUEST_ID_RE.test(raw) ? raw : null;
+    if (raw == null || raw === '') return { ok: true, id: null };
+    return REQUEST_ID_RE.test(raw) ? { ok: true, id: raw } : { ok: true, id: null };
   } catch (e) {
-    return null;
+    return { ok: false, id: null };
   }
 }
 
-function setPendingRequestId(id) {
+// Persiste o request_id e CONFIRMA a gravação lendo de volta. Retorna true
+// somente quando o valor lido é exatamente o request_id informado.
+function persistPendingRequestId(id) {
   try {
     localStorage.setItem(PENDING_KEY, id);
-  } catch (e) {}
+    return localStorage.getItem(PENDING_KEY) === id;
+  } catch (e) {
+    return false;
+  }
 }
 
-export function clearPendingRouletteRequest() {
+function clearPendingRequestId() {
   try {
     localStorage.removeItem(PENDING_KEY);
   } catch (e) {}
 }
 
+export function clearPendingRouletteRequest() {
+  clearPendingRequestId();
+}
+
 export function getPendingRouletteRequestId() {
-  return getPendingRequestId();
+  return readPendingRequestId().id;
+}
+
+// Erro controlado: giro NÃO foi enviado porque não foi possível preparar o
+// request_id com segurança. Nenhum request_id pendente foi criado.
+function unsafeRequestIdError() {
+  return {
+    status: false,
+    retryable: false,
+    pending_request_id: null,
+    code: 'ROULETTE_REQUEST_ID_UNSAFE',
+    error: 'Não foi possível preparar o giro com segurança. Tente novamente.',
+  };
 }
 
 // Códigos que representam resposta DEFINITIVA do servidor (não devem ser
@@ -90,9 +123,21 @@ export async function fetchRouletteState() {
 }
 
 export async function spinRoulette(options = {}) {
-  // Reutiliza a tentativa pendente (mesmo request_id) quando existir.
-  const requestId = options.requestId || getPendingRequestId() || newRequestId();
-  setPendingRequestId(requestId);
+  // 1) Se não conseguimos ler o armazenamento, não sabemos se há tentativa
+  //    pendente. Não geramos outro request_id e NÃO enviamos a requisição.
+  const pending = readPendingRequestId();
+  if (!pending.ok) {
+    return unsafeRequestIdError();
+  }
+
+  // 2) Reutiliza a tentativa pendente. Só gera um novo request_id quando é
+  //    certo que não existe tentativa pendente válida.
+  const requestId = pending.id || options.requestId || newRequestId();
+
+  // 3) Persiste e CONFIRMA antes de chamar o backend. Sem confirmação, aborta.
+  if (!persistPendingRequestId(requestId)) {
+    return unsafeRequestIdError();
+  }
 
   try {
     const res = await axios.post(
@@ -103,7 +148,7 @@ export async function spinRoulette(options = {}) {
 
     const data = res.data;
     if (data && data.status === true) {
-      clearPendingRouletteRequest();
+      clearPendingRequestId();
       return { ...data, pending_request_id: null };
     }
 
@@ -120,7 +165,7 @@ export async function spinRoulette(options = {}) {
     const code = String(data?.code || '').toUpperCase();
 
     if (data && DEFINITIVE_CODES.has(code)) {
-      clearPendingRouletteRequest();
+      clearPendingRequestId();
       return { ...data, status: false, retryable: false, pending_request_id: null };
     }
 
