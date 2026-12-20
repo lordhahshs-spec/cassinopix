@@ -57,18 +57,7 @@
             </div>
           </div>
 
-          <!-- 4. Coupon -->
-          <div>
-            <label class="block text-xs font-bold text-gray-400 mb-1.5">Cupom de desconto</label>
-            <input
-              v-model="coupon"
-              type="text"
-              placeholder="Digite seu cupom"
-              class="w-full bg-[#121317] border border-[#2b2f3a] rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-[#FFC000] transition"
-            />
-          </div>
-
-          <!-- 5. First deposit bonus -->
+          <!-- 4. First deposit bonus -->
           <div class="rounded-xl bg-[#FFC000]/10 border border-[#FFC000]/25 p-3.5 flex items-center justify-between gap-3">
             <div class="flex items-start gap-2.5">
               <span class="mt-0.5 text-[#FFC000]">
@@ -180,7 +169,6 @@ import { useAuthStore } from '../Stores/auth';
 const auth = useAuthStore();
 const presets = [20, 50, 100, 200, 500, 1000];
 const amount = ref(50);
-const coupon = ref('');
 const acceptBonus = ref(true);
 const pixGenerated = ref(false);
 const copied = ref(false);
