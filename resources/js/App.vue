@@ -50,16 +50,15 @@
           <span>Promoções</span>
         </router-link>
 
-        <router-link
-          to="/vip"
-          class="flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition text-[11px] font-bold"
-          :class="$route.path === '/vip' ? 'text-[#FFC000]' : 'text-gray-400 hover:text-gray-200'"
+        <button
+          @click="onProfileClick"
+          class="flex flex-col items-center gap-1 py-1 px-3 rounded-xl transition text-[11px] font-bold text-gray-400 hover:text-gray-200"
         >
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3l2.5 5.5L20 9.5l-4 4 1 6-5-3-5 3 1-6-4-4 5.5-1z" />
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
           </svg>
-          <span>VIP</span>
-        </router-link>
+          <span>Perfil</span>
+        </button>
       </nav>
 
       <!-- Modals -->
@@ -88,6 +87,12 @@ const auth = useAuthStore();
 const isAdminRoute = computed(() => {
   return route.path.startsWith('/dash');
 });
+
+function onProfileClick() {
+  if (!auth.isAuthenticated) {
+    auth.openAuthModal('login');
+  }
+}
 
 onMounted(() => {
   auth.init();
