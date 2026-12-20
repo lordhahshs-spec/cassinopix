@@ -5,6 +5,8 @@ import {
   resolveRetentionPlayer,
   getClientIp,
   buildDailyBonusState,
+  assertDailyBonusStateConsistent,
+  RetentionError,
 } from '../_shared.js';
 
 // POST /api/retention/daily-bonus/claim
@@ -60,6 +62,21 @@ export default async function handler(req, res) {
 
     // Qualquer user_id enviado pelo cliente é ignorado propositalmente.
     const ip = getClientIp(req);
+
+    // Estado inconsistente (next_available_at inválido com registro existente)
+    // bloqueia a coleta antes de chamar a RPC.
+    try {
+      await assertDailyBonusStateConsistent(profileId);
+    } catch (stateErr) {
+      if (stateErr instanceof RetentionError) {
+        return res.status(stateErr.status || 503).json({
+          status: false,
+          code: stateErr.code,
+          error: stateErr.message,
+        });
+      }
+      throw stateErr;
+    }
 
     let rpc = null;
     try {
@@ -177,6 +194,13 @@ export default async function handler(req, res) {
       ...(stateError ? { state_error: stateError } : {}),
     });
   } catch (err) {
+    if (err instanceof RetentionError) {
+      return res.status(err.status || 503).json({
+        status: false,
+        code: err.code,
+        error: err.message,
+      });
+    }
     console.error('[daily-bonus/claim] erro inesperado:', err?.message || err);
     return res.status(503).json({
       status: false,

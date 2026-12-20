@@ -11,6 +11,13 @@ import { supabaseAdmin } from '../_lib.js';
 //    as funções retornam erro controlado (503) em vez de cair no fallback de
 //    chave pública do supabaseAdmin (api/_lib.js).
 //  - Nada de dados do cliente é usado como identidade: o id vem do JWT.
+//
+// INTEGRIDADE:
+//  - Configuração ausente em retention_settings => erro controlado (nunca
+//    presume o sistema ativado).
+//  - Falha de consulta de perfil/saldo => erro controlado (nunca saldo zero).
+//  - Estado inconsistente (next_available_at nulo/inválido com registro
+//    existente) => coleta bloqueada + erro controlado.
 // ---------------------------------------------------------------------------
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -18,6 +25,16 @@ const JWT_RE = /^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/;
 
 export function isUuid(value) {
   return UUID_RE.test(String(value || ''));
+}
+
+// Erro controlado do módulo de retenção (nunca expõe detalhes internos).
+export class RetentionError extends Error {
+  constructor(code, message, status = 503) {
+    super(message);
+    this.name = 'RetentionError';
+    this.code = code;
+    this.status = status;
+  }
 }
 
 export function setCors(res, methods = 'GET, POST, OPTIONS') {
@@ -133,13 +150,16 @@ export async function resolveRetentionPlayer(req) {
   return { profileId: profile.id, profile };
 }
 
-const DEFAULT_SETTINGS = {
-  daily_bonus_enabled: true,
+// Somente fallback por coluna nula; a EXISTÊNCIA do registro é obrigatória.
+const SETTINGS_COLUMN_DEFAULTS = {
   daily_bonus_interval_hours: 24,
   daily_bonus_window_hours: 24,
-  daily_bonus_reset_on_miss: true,
 };
 
+/**
+ * Carrega retention_settings (id = 1).
+ * Se o registro não existir, lança RetentionError (nunca presume ativado).
+ */
 export async function loadRetentionSettings() {
   const { data, error } = await supabaseAdmin
     .from('retention_settings')
@@ -147,8 +167,38 @@ export async function loadRetentionSettings() {
     .eq('id', 1)
     .maybeSingle();
 
-  if (error) throw new Error(`Falha ao carregar configurações: ${error.message}`);
-  return { ...DEFAULT_SETTINGS, ...(data || {}) };
+  if (error) {
+    console.error('[retention] falha ao carregar retention_settings:', error.message);
+    throw new RetentionError(
+      'RETENTION_SETTINGS_UNAVAILABLE',
+      'Não foi possível carregar a configuração das recompensas agora. Tente novamente em instantes.',
+      503
+    );
+  }
+
+  if (!data) {
+    console.error('[retention] retention_settings (id=1) ausente: bônus bloqueado por segurança.');
+    throw new RetentionError(
+      'DAILY_BONUS_NOT_CONFIGURED',
+      'Recompensa indisponível no momento. Tente novamente mais tarde.',
+      503
+    );
+  }
+
+  const settings = { ...data };
+
+  // Colunas nulas recebem apenas o default estrutural (nunca habilitam nada).
+  if (settings.daily_bonus_interval_hours == null) {
+    settings.daily_bonus_interval_hours = SETTINGS_COLUMN_DEFAULTS.daily_bonus_interval_hours;
+  }
+  if (settings.daily_bonus_window_hours == null) {
+    settings.daily_bonus_window_hours = SETTINGS_COLUMN_DEFAULTS.daily_bonus_window_hours;
+  }
+  // Sem valor explícito TRUE, o módulo permanece desativado.
+  settings.daily_bonus_enabled = settings.daily_bonus_enabled === true;
+  settings.daily_bonus_reset_on_miss = settings.daily_bonus_reset_on_miss === true;
+
+  return settings;
 }
 
 export async function loadDailyBonusDays() {
@@ -157,12 +207,56 @@ export async function loadDailyBonusDays() {
     .select('day, amount, is_active')
     .order('day', { ascending: true });
 
-  if (error) throw new Error(`Falha ao carregar sequência de bônus: ${error.message}`);
+  if (error) {
+    console.error('[retention] falha ao carregar daily_bonus_days:', error.message);
+    throw new RetentionError(
+      'DAILY_BONUS_CONFIG_UNAVAILABLE',
+      'Não foi possível carregar a sequência de recompensas agora. Tente novamente em instantes.',
+      503
+    );
+  }
+
   return (data || []).map((row) => ({
     day: Number(row.day),
     amount: toNumber(row.amount),
-    is_active: row.is_active !== false,
+    is_active: row.is_active === true,
   }));
+}
+
+/**
+ * Verifica a consistência do registro em daily_bonus_state.
+ * Se existir registro, next_available_at DEVE ser uma data válida.
+ * Lança RetentionError quando inconsistente (coleta bloqueada).
+ */
+export async function assertDailyBonusStateConsistent(profileId) {
+  const { data, error } = await supabaseAdmin
+    .from('daily_bonus_state')
+    .select('user_id, next_available_at')
+    .eq('user_id', profileId)
+    .maybeSingle();
+
+  if (error) {
+    console.error('[retention] falha ao validar daily_bonus_state:', error.message);
+    throw new RetentionError(
+      'DAILY_BONUS_UNAVAILABLE',
+      'Não foi possível validar o seu bônus agora. Tente novamente em instantes.',
+      503
+    );
+  }
+
+  if (!data) return { hasState: false, nextAvailableMs: null };
+
+  const nextAvailableMs = toMs(data.next_available_at);
+  if (nextAvailableMs == null) {
+    console.error('[retention] daily_bonus_state inconsistente (next_available_at inválido) para', profileId);
+    throw new RetentionError(
+      'DAILY_BONUS_STATE_INCONSISTENT',
+      'Não foi possível validar o seu bônus agora. Fale com o suporte se o problema persistir.',
+      409
+    );
+  }
+
+  return { hasState: true, nextAvailableMs };
 }
 
 /**
@@ -174,10 +268,7 @@ export async function loadDailyBonusDays() {
  *  3. Tolerância     -> a sequência é mantida até next_available_at + window_hours (24h).
  *                       Ou seja: ~48h após a última coleta sem voltar => reinicia no dia 1.
  *  4. Dia com configuração inativa/inexistente => NÃO pode coletar.
- *
- * Obs.: os instantes vêm do banco (timestamptz) e o "agora" é o relógio do
- * servidor (mesma máquina que chama a RPC), com margem de segurança de 2s para
- * evitar divergência de arredondamento com o NOW() do PostgreSQL.
+ *  5. Configuração ausente / perfil ausente / saldo inválido => erro controlado.
  */
 export async function buildDailyBonusState(profileId) {
   const settings = await loadRetentionSettings();
@@ -202,20 +293,75 @@ export async function buildDailyBonusState(profileId) {
       .maybeSingle(),
   ]);
 
-  if (stateRes.error) throw new Error(`Falha ao carregar estado do bônus: ${stateRes.error.message}`);
-  if (claimsRes.error) throw new Error(`Falha ao carregar histórico de bônus: ${claimsRes.error.message}`);
+  if (stateRes.error) {
+    console.error('[retention] falha ao carregar daily_bonus_state:', stateRes.error.message);
+    throw new RetentionError(
+      'DAILY_BONUS_UNAVAILABLE',
+      'Não foi possível carregar o seu bônus agora. Tente novamente em instantes.',
+      503
+    );
+  }
+  if (claimsRes.error) {
+    console.error('[retention] falha ao carregar daily_bonus_claims:', claimsRes.error.message);
+    throw new RetentionError(
+      'DAILY_BONUS_UNAVAILABLE',
+      'Não foi possível carregar o seu histórico de bônus agora. Tente novamente em instantes.',
+      503
+    );
+  }
+  if (profileRes.error) {
+    console.error('[retention] falha ao carregar perfil/saldo promocional:', profileRes.error.message);
+    throw new RetentionError(
+      'PROFILE_UNAVAILABLE',
+      'Não foi possível carregar o seu saldo promocional agora. Tente novamente em instantes.',
+      503
+    );
+  }
+  if (!profileRes.data) {
+    throw new RetentionError('PROFILE_NOT_FOUND', 'Perfil do jogador não encontrado.', 404);
+  }
+
+  const rawBonus = profileRes.data.bonus_balance;
+  const bonusBalance = Number(rawBonus);
+  if (rawBonus === null || rawBonus === undefined || !Number.isFinite(bonusBalance) || bonusBalance < 0) {
+    console.error('[retention] bonus_balance inválido para o perfil:', profileId, rawBonus);
+    throw new RetentionError(
+      'INVALID_BONUS_BALANCE',
+      'Não foi possível validar o seu saldo promocional agora. Tente novamente em instantes.',
+      503
+    );
+  }
 
   const state = stateRes.data || null;
-  const bonusBalance = toNumber(profileRes?.data?.bonus_balance, 0);
 
-  const enabled = settings.daily_bonus_enabled !== false;
+  const enabled = settings.daily_bonus_enabled === true;
   const intervalHours = Math.max(1, toNumber(settings.daily_bonus_interval_hours, 24));
   const windowHours = Math.max(0, toNumber(settings.daily_bonus_window_hours, 24));
-  const resetOnMiss = settings.daily_bonus_reset_on_miss !== false;
+  const resetOnMiss = settings.daily_bonus_reset_on_miss === true;
 
   const nowMs = Date.now();
-  const SKEW_MS = 2000; // margem para não divergir do NOW() do banco
-  const nextAvailableMs = toMs(state?.next_available_at);
+  const SKEW_MS = 2000; // margem: a liberação só ocorre APÓS next_available_at + margem
+
+  let nextAvailableMs = null;
+  let timeReleased = true;
+
+  if (state) {
+    nextAvailableMs = toMs(state.next_available_at);
+    if (nextAvailableMs == null) {
+      // Registro existe sem horário válido => estado inconsistente: bloqueia.
+      console.error('[retention] daily_bonus_state inconsistente (next_available_at inválido) para', profileId);
+      throw new RetentionError(
+        'DAILY_BONUS_STATE_INCONSISTENT',
+        'Não foi possível validar o seu bônus agora. Fale com o suporte se o problema persistir.',
+        409
+      );
+    }
+    // Só libera quando o servidor ultrapassar o horário + margem (nunca antecipa).
+    timeReleased = nowMs >= nextAvailableMs + SKEW_MS;
+  } else {
+    // Sem histórico: primeira coleta imediatamente disponível.
+    timeReleased = true;
+  }
 
   // Momento em que a sequência reinicia por inatividade: next_available + tolerância.
   // Com intervalo 24h e tolerância 24h => ~48h após a última coleta.
@@ -233,10 +379,7 @@ export async function buildDailyBonusState(profileId) {
   const dayConfig = days.find((d) => d.day === currentDay) || null;
   const dayActive = !!(dayConfig && dayConfig.is_active && dayConfig.amount > 0);
 
-  // Liberação: 1ª coleta (sem estado) é imediata; depois respeita next_available_at.
-  const timeReleased = !state || nextAvailableMs == null || nowMs + SKEW_MS >= nextAvailableMs;
   const canClaim = enabled && dayActive && timeReleased;
-
   const nextAvailableIso = canClaim ? null : toIso(nextAvailableMs);
 
   return {

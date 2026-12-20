@@ -1,4 +1,9 @@
-import { setCors, resolveRetentionPlayer, buildDailyBonusState } from '../_shared.js';
+import {
+  setCors,
+  resolveRetentionPlayer,
+  buildDailyBonusState,
+  RetentionError,
+} from '../_shared.js';
 
 // GET /api/retention/daily-bonus/state
 // Retorna dias 1..7, estado do usuário autenticado, valor disponível,
@@ -26,6 +31,13 @@ export default async function handler(req, res) {
     const state = await buildDailyBonusState(player.profileId);
     return res.status(200).json({ status: true, ...state });
   } catch (err) {
+    if (err instanceof RetentionError) {
+      return res.status(err.status || 503).json({
+        status: false,
+        code: err.code,
+        error: err.message,
+      });
+    }
     console.error('[daily-bonus/state] erro:', err?.message || err);
     return res.status(503).json({
       status: false,
